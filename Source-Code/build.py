@@ -1,0 +1,402 @@
+"""Build the CFQS reference site from the checked display tables and figures. Python 3.9+."""
+from pathlib import Path
+from html import escape as esc, unescape
+from urllib.parse import quote
+import json, re, struct
+
+ROOT=Path(__file__).resolve().parents[1]
+BASE='https://yihui-l.github.io/TASK1-CFQSstability/'
+REPO='https://github.com/Yihui-L/TASK1-CFQSstability'
+PREP='数据准备'
+S,P,B,V=['数据准备/'+s for s in ['剖面形状控制公式','DESC数值精度','自由边界指标校准','CFQS真空场优化']]
+D='Case1/参考平衡DESC'
+I='Case1/参考平衡SIESTA'
+NAV={PREP:[S,P,B,V],'Case1':[D,I],**{'Case'+str(i):[] for i in range(2,7)}}
+TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',I:'参考平衡 SIESTA'}
+COLS=['#2473a5','#7457a4','#148176','#bc4544','#c26a08','#69513c','#b03483']
+bms=['%.1f%%'%(k/10) for k in range(2,15,2)]
+def read(path):
+    return json.loads((ROOT/path).read_text(encoding='utf8'))
+def put(path,content):
+    target=ROOT/path
+    target.parent.mkdir(parents=True,exist_ok=True)
+    target.write_text('\n'.join(line.rstrip() for line in content.strip().splitlines())+'\n',encoding='utf8')
+a=read(D+'/table1.json')
+b=read(D+'/table2.json')
+assert len(a)==20 and len(b)==22 and a[0]==b[0] and all(len(row)==7 for row in a+b)
+assert [f'{float(x):.1f}%' for x in a[0]]==bms
+def link(path,label=None,frag=''):
+    title=label or TITLES.get(path,path)
+    return f'<a href="{prefix}{path}/index.html{frag}">{title}</a>'
+def nav():
+    def item(path):
+        mark=' aria-current="page"' if here==path else ''
+        return f'<a{mark} href="{prefix}{path}/index.html">{path.split("/")[-1]}</a>'
+    def section(group,children):
+        items='<ul>'+''.join('<li>'+item(c)+'</li>' for c in children)+'</ul>' if children else ''
+        return '<section><h2>'+item(group)+'</h2>'+items+'</section>'
+    return ''.join(section(g,c) for g,c in NAV.items())
+def h(k,t):return f'<h2 id="{k}">{t}</h2>'
+def sub(t):return '<h3>'+t+'</h3>'
+def para(t):return '<p>'+t+'</p>'
+def note(t):return '<p class="book-note">'+t+'</p>'
+def items(*r):return '<ul>'+''.join('<li>'+v+'</li>' for v in r)+'</ul>'
+def toc(*rows):
+    return '<nav class="list-of-links" aria-label="本页小节">'+''.join(f'<a href="#{i}">{t}</a>'for i,t in rows)+'</nav>'
+def grid(head,rows,label,nums=False):
+    s=f'<div class="table-scroll" role="region" aria-label="{label}" tabindex="0"><table'+(' class="data-matrix"'if nums else '')+'><thead><tr>'
+    s+=''.join(f'<th scope="col">{t}</th>' for t in head)+'</tr></thead><tbody>'
+    for row in rows:
+        assert len(row)==len(head),(label,row)
+        s+='<tr><th scope="row">'+str(row[0])+'</th>'+''.join('<td>'+str(t)+'</td>' for t in row[1:])+'</tr>'
+    return s+'</tbody></table></div>'
+def matrix(source,rows,label):
+    values=[]
+    for r,t,fmt in rows:
+        cells=source[r]
+        if fmt is not None:cells=[format(float(x),fmt).replace('-','−') for x in cells]
+        else:cells=[x.replace('  ','<br>') for x in cells]
+        values.append([t,*cells])
+    return grid(['名义 ⟨β⟩',*[f'<span style="color:{c}">{v}</span>' for c,v in zip(COLS,bms)]],values,label,True)
+def figure(name,label,desc='',at=None,home=False):
+    p=(at or here)+'/'+name+'.png'
+    w,hg=struct.unpack('>II',(ROOT/p).read_bytes()[16:24])
+    ref=prefix+p
+    caption='<span id="spotlight-caption">'if home else '<span>'
+    uid=' id="spotlight"'if home else ''
+    load='eager' if home else 'lazy'
+    return (f'<figure{uid}><figcaption>{caption}{label}</span><a href="{ref}" target="_blank" rel="noopener">原图 ↗</a></figcaption>'
+            f'<a class="magnify" aria-label="放大图片" href="{ref}"><img src="{ref}" alt="{esc(desc or label)}" width="{w}" height="{hg}" loading="{load}"></a></figure>')
+def gallery(*figs,kind=''):
+    return '<div class="gallery '+kind+'">'+''.join(figure(*f) for f in figs)+'</div>'
+def directory(rows):
+    return '<dl class="directory">'+''.join(f'<dt>{link(k)}</dt><dd>{v}</dd>'for k,v in rows)+'</dl>'
+def tag(n,*v):return '<'+n+'>'+''.join(v)+'</'+n+'>'
+def mi(s):return tag('mi',s)
+def mo(s):return tag('mo',s)
+def mn(s):return tag('mn',str(s))
+def txt(s):return tag('mtext',s)
+def bold(s):return '<mi mathvariant="bold">'+s+'</mi>'
+def row(*v):return tag('mrow',*v)
+def frac(u,v):return tag('mfrac',row(u),row(v))
+def low(u,v):return tag('msub',u,v)
+def sup(u,v):return tag('msup',row(u),row(v))
+def absval(u):return row(mo('|'),u,mo('|'))
+def br(u):return row(mo('('),u,mo(')'))
+def eq(*expressions):
+    c='equation compact' if len(expressions)>1 else 'equation'
+    return f'<div class="{c}" tabindex="0">'+''.join('<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">'+row(v)+'</math>' for v in expressions)+'</div>'
+def av(u):return low(row(mo('⟨'),u,mo('⟩')),mi('V'))
+E=mo('=');minus=mo('−');mu=low(mi('μ'),mn(0));rho=mi('ρ');eta=mi('η')
+def home():
+    def line(i):
+        return '轴上平均场强 %.4f T　环径比 %.4f'%(float(a[5][i]),float(a[3][i]))
+    buttons=''.join(f'<button type="button" data-beta="{v}" data-image="{D}/section-b{2*i+2:02d}.png" data-reading="{line(i)}" aria-pressed="{str(i==6).lower()}">{v}</button>' for i,v in enumerate(bms))
+    return (para('在固定 CFQS 线圈位置的条件下，研究温度与密度剖面、自举电流和磁面几何对低比压平衡的影响。以真空场为起点，对自由边界平衡进行校准，并在相同的数值精度下比较不同工作点。')
+      +'<div class="index-grid"><div class="index-text"><h2 class="rule">数据准备</h2>'
+      +directory(prep_rows())+'<h2 class="rule">Case1</h2>'+directory([(D,'比较 0.2% 至 1.4% 的七个工作点，查看线圈电流、自由边界残差、磁面截面与九项径向剖面。')])
+      +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
+      +figure('section-b14','磁面截面 · ⟨β⟩ = 1.4%','Case1 两个环向位置的有限比压与真空磁面',D,True)
+      +f'<p id="spotlight-values" class="selected-values" aria-live="polite">{line(6)}</p></aside></div>')
+def prep_rows():
+    return [(S,'用三个参数生成六组温度与密度剖面，并由两组分压强得到总压强形状。'),
+            (P,'统一平衡、面电流势与后处理的分辨率，区分优化目标与验收时的局部归一化。'),
+            (B,'对 CFQS 真空场与 NCSX 有限比压算例，分别在同一边界上比较 VMEC 和 DESC。'),
+            (V,'比较有效波纹度、准轴对称误差、磁井和 Boozer 场强，判断输运指标的改善来自哪些磁面。')]
+def prep():
+    return para('先确定各组剖面的形状和精度，再用两个基准算例检验自由边界残差。真空场优化给出有限比压研究之前的磁场对照。')+directory(prep_rows())
+def shape():
+    fn=mi('F')+br(rho)
+    expr=fn+E+eta+mo('+')+br(mn(1)+minus+eta)+sup(br(mn(1)+minus+sup(rho,mn(2)+mi('k'))),mi('q'))
+    def ratio(x):return frac(mi(x)+br(rho),mi(x)+br(mn(0)))
+    colors=['#1478c0','#b75e00','#008961','#d62747','#7740b5','#00869a']
+    rows=[]
+    for j,c in enumerate(colors):
+        k=j%3+1;q=j//3+1
+        rows.append([f'<span class="six" style="--tag:{c}">Case{j+1}</span>',k,q,'0.01',f'0.01 + 0.99 (1 − ρ<sup>{2*k}</sup>)'+('²' if q==2 else '')])
+    return (para('六组参考剖面共用同一径向坐标 ρ = √s。这里 s = Ψ/Ψ<sub>edge</sub> 是归一化环向磁通，磁轴处 ρ = 0，末闭合磁面（LCFS）处 ρ = 1。')
+      +h('definition','温度、密度与总压强')+eq(expr)
+      +eq(ratio('n')+E+ratio('T')+E+fn,ratio('p')+E+sup(mi('F'),mn(2))+br(rho))
+      +para('取电子与单电荷离子的密度相同、温度相同，即 n<sub>e</sub> = n<sub>i</sub> = n，T<sub>e</sub> = T<sub>i</sub> = T。若 n 以 m⁻³、T 以 eV 表示，总压强 p = 2enT，单位为 Pa。e 为元电荷。')
+      +items('<strong>k 控制芯部平坦程度。</strong>固定 q 时，k 越大，剖面保持接近轴值的范围越宽。','<strong>q 控制边缘下降方式。</strong>固定 k 时，增大 q 会降低同一中间磁面上的归一化值。q = 1 时 F′(1) = −2k(1 − η)，q = 2 时 F′(1) = 0。','<strong>η 给出边缘与磁轴的比值。</strong>六组均取 η = 0.01。边缘密度和温度分别保留轴值的 1%，总压强保留轴值的 0.01%。')
+      +h('cases','六组剖面参数')+grid(['算例','k','q','η','F(ρ)'],rows,'剖面参数')
+      +para('六组均满足 F(0) = 1、F′(0) = 0，在 0 &lt; ρ &lt; 1 上单调递减。轴值 n(0) 与 T(0) 由各工作点决定。')
+      +gallery(('shape','温度和密度的共同形状'),('pressure','总压强的归一化形状'))
+      +note('这里的 q 是剖面指数。旋转变换另记为 ι，比较有理面时使用 |ι|。'))
+
+def precision():
+    Bi=low(bold('B'),txt('in'));Bo=low(bold('B'),txt('out'));K=bold('K');n=bold('n')
+    B2=sup(absval(Bi),mn(2));Tt=B2+mo('+')+mn(2)+mu+low(mi('p'),mi('b'))
+    grad=mo('∇')+sup(mi('B'),mn(2))
+    fv=low(mi('f'),mi('V'))+E+frac(av(absval(bold('J')+mo('×')+bold('B')+minus+mo('∇')+mi('p'))),av(frac(absval(grad),mn(2)+mu)))
+    bn=low(mi('r'),mi('n'))+E+frac(absval(n+mo('⋅')+Bo),absval(Bo))
+    pt=low(mi('r'),mi('P'))+E+frac(absval(Tt+minus+sup(absval(Bo),mn(2))),Tt)
+    amp=low(mi('r'),mi('K'))+E+frac(absval(mu+K+minus+n+mo('×')+br(Bo+minus+Bi)),absval(Bi))
+    return (para('Case1 至 Case6 共用以下精度和验收方法。基准环境为官方 DESC 0.17.4 与 JAX 双精度。平衡求解、优化目标的离散以及最终复核分别指定网格，避免把谱阶数当成采样点数。')
+      +toc(('eq','平衡与面电流'),('residual','四项残差'),('redl','自举电流'),('post','剖面与稳定性'))
+      +h('eq','平衡与面电流势')
+      +para('固定 CFQS 线圈的形状和位置，联合调整线圈电流、LCFS、总环向磁通、等离子体电流剖面和面电流势。每组参考平衡保持温密剖面形状，改变轴值以匹配目标体平均比压。')
+      +grid(['对象','计算设置','复核或加密'],[
+      ['平衡谱','傅里叶–泽尼克基底，L = M = N = 12','用 <code>is_nested</code> 在 49 个径向面、角分辨率 M = N = 48 检查磁面嵌套。'],
+      ['体力平衡','<code>ForceBalance</code> 使用 37 阶 <code>ConcentricGrid</code>，不含轴','用 43 和 55 阶 <code>QuadratureGrid</code> 独立积分，表中报告 55 阶。'],
+      ['面电流势','周期部分 M<sub>Φ</sub> = N<sub>Φ</sub> = 12','净环向面电流 I<sub>sheet</sub> = 0。净极向面电流 G<sub>sheet</sub> 参与安培环路约束。'],
+      ['边界条件','<code>BoundaryError</code>，每场周期 44 × 44，精修可用 48 × 48','源网格与评估网格同步加密到 128 × 128 和 192 × 192。'],
+      ['自举电流','QA–Redl，螺旋度 (1, 0)。49 个径向中点，M = N = 32','精修可用 65 个径向中点。最终以 81 面与 161 面复核。']],'平衡网格与复核方法')
+      +para('Case1 的 0.6% 点在最终精修中使用 48 × 48 边界网格和 65 个 Redl 磁面。七个点的验收网格相同。')
+      +sub('电流与装置参数')
+      +para('在本项目的电流方向约定下，线圈链接安匝给出的 G<sub>coil</sub> 与边界内侧的 G<sub>LCFS</sub> 相差一个面电流贡献。两者以 T·m 计，G<sub>sheet</sub> 以 A 计。')
+      +eq(low(mi('G'),txt('coil'))+E+low(mi('G'),txt('LCFS'))+mo('+')+frac(mu+low(mi('G'),txt('sheet')),mn(2)+mi('π')))
+      +para('有限比压参考点的真空标尺为 R₀ = 0.99421816 m、A = R₀/a = 4.32634497、G = 1.00001523 T·m。R₀、A 和 G<sub>LCFS</sub> 的相对偏差各不超过 0.15%，⟨β⟩ 相对于目标值的偏差不超过 0.8%。')
+      +h('residual','四项平衡残差')
+      +sub('体内力平衡')
+      +eq(fv)
+      +para('分子与分母分别取体积平均。两档求积网格都要求 f<sub>V</sub> &lt; 10⁻³。另列 LCFS 内侧的 f<sub>b</sub>，把分子和分母分别换成面积加权均方根后相除，作为补充诊断。')
+      +sub('LCFS 磁场与总压跳跃')
+      +para('外法向单位矢量记作 <b>n</b>。<b>B</b><sub>in</sub> 和 <b>B</b><sub>out</sub> 取同一位置的内外侧总磁场。外侧场包含线圈、等离子体体电流和面电流的贡献。真空侧压强取零，p<sub>b</sub> 为内侧边缘压强，<b>K</b> 为面电流密度。')
+      +para('优化沿用 <code>BoundaryError</code> 的默认归一化。验收时从未缩放的三个残差中除去面积雅可比，再分别进行局部归一化。')
+      +'<h4>法向场残差</h4>'+eq(bn)
+      +'<h4>总压平衡残差</h4>'+eq(pt)
+      +'<h4>面电流安培定律残差</h4>'+eq(amp)
+      +para('三项各报告面积均值 ∫r dA / ∫dA、面积均方根 √(∫r² dA / ∫dA) 和采样最大值。两档网格上每一项的最大值均须低于 1%，表格采用 192 × 192 的结果。采样最大值不保证连续曲面上的严格上界。')
+      +note('有限边缘压强允许内外场发生跳跃。安培残差检验面电流与场跳跃是否一致，不对面电流大小另设阈值。')
+      +h('redl','自举电流与碰撞率')
+      +para('采用 <code>BootstrapRedlConsistency</code> 的 QA 约定，比较平衡与 Redl 的磁面平均 ⟨<b>J</b>·<b>B</b>⟩。用二者差值的 L₂ 范数除以 Redl 的 L₂ 范数，分别沿 dρ 和 ds 做梯形积分。')
+      +items('ρ = j/N<sub>r</sub>，j = 1, …, N<sub>r</sub>。两档 (N<sub>r</sub>, M, N) 取 (81, 64, 64) 和 (161, 56, 56)，高斯求积取 64 点，电流多项式为 12 阶。','四个相对 L₂ 残差均要求不超过 0.45%，结果表列出 161 面的两个值。','在 ρ = 0.5 直接读取 Redl 的电子与离子归一化碰撞率。角分辨率 M = N 依次取 64、80、96、128，采用 128 的结果。')
+      +h('post','径向剖面与稳定性')
+      +grid(['物理量','径向采样','计算与复核'],[
+       ['温度、密度、压强、旋转变换','含轴和边缘的 81 点','M = N = 64。另用 401 点及样条定位 |ι| 的极值和共振面。'],
+       ['环向体电流密度','162 点','M = N = 64，抽查 48。按 √g/R 加权计算薄壳平均 dI<sub>tor</sub>/dĀ。轴上取 I″(0)/Ā″(0) 的极限。'],
+       ['QA 误差 f<sub>B</sub>','ρ = 0.05, 0.10, …, 1','Boozer 谱 M<sub>B</sub> = N<sub>B</sub> = 40，角分辨率 80。选 ρ = 0.30、0.60、1.00，用 48 阶谱和角分辨率 96 复核。'],
+       ['有效波纹度 ε<sub>eff</sub>','与 QA 相同的 20 面','<code>effective ripple</code>，在相同三个磁面采用下表加密值。'],
+       ['Mercier 判据','201 面','首面为 ρ = 0.0025，随后从 0.005 到 1，间隔 0.005。M = N = 64。'],
+       ['局部理想气球模','41 面','首面为 ρ = 0.01，随后从 0.025 到 1，间隔 0.025。使用 <code>ideal ballooning lambda</code>。']],'后处理精度')
+      +sub('有效波纹度的积分分辨率')
+      +grid(['网格','场周期数','Y<sub>B</sub>','场线数','俯仰参数点数','积分点数','磁井容量'],[['常规','132','640','16','145','96','320'],['加密','176','768','24','177','112','448']],'有效波纹度',True)
+      +sub('气球模的本征值与符号')
+      +para('每面选取 32 个场线标签 α ∈ [0, 2π) 和 33 个偏移角 ζ₀ ∈ [−π/2, π/2]。沿场线在 ζ ∈ [−40π, 40π] 取 16 001 个点。对每一组取最大本征值，再对所有标签与偏移角取最大值。')
+      +para('沿用 DESC 的符号，λ<sub>max</sub> &gt; 0 表示局部失稳。仅在 D<sub>Mercier</sub> &gt; 0 的采样面绘制气球模结果，空白区不能据此判稳。'))
+
+def calibration():
+    cf=[['VMEC 自由边界','≈ 2.0 × 10⁻²','0.619073','1.311412','0.782818'],
+        ['DESC 固定边界','1.291 × 10⁻⁴','0.635953','1.346922','0.797890'],
+        ['DESC 降低真空残余电流','2.274 × 10⁻⁴','0.635719','1.346911','0.797578']]
+    nc=[['VMEC 自由边界','≈ 2.2 × 10⁻²','0.172221','0.221800','0.318444'],
+        ['DESC 固定边界','2.461 × 10⁻³','0.282169','0.330387','0.386318']]
+    summary=['内侧平衡','f<sub>V</sub>','法向场 (%)','总压 (%)','安培 (%)']
+    def bounds(rows):
+        res=[]
+        for key,pairs in zip(['法向场','总压','安培'],rows):
+            res.append([key+' · RMS',*[p[0] for p in pairs]])
+            res.append([key+' · 峰值',*[p[1] for p in pairs]])
+        return res
+    return (para('分别在 CFQS 真空场与 NCSX 有限比压位型上，保留 VMEC 自由边界平衡的 LCFS 和外部线圈。第一行取 WOUT 原场，第二行取同一 LCFS 上 DESC 以 (L, M, N) = (12, 12, 12) 固定边界重解的场。这样可以检查边界几何相同时，内侧场及其产生的外侧场有多大差别。')
+      +note('各装置的首表列出无量纲体力残差和三项边界残差的面积均值，次表给出三项边界残差的面积均方根与采样峰值。VMEC 的 f<sub>V</sub> 为 WOUT 谱重建估计。'+link(P,'四项指标定义','#residual'))
+      +h('cfqs','CFQS 真空场')
+      +para('采用 <code>wout_cfqs_free.nc</code>，NS = 128、MPOL = 8、NTOR = 4。真空对照取面电流密度 K = 0，保留数值平衡中的残余体电流。第三行是在同一边界上进一步减小残余体电流的 DESC 解。')
+      +grid(summary,cf,'CFQS 四指标',True)
+      +grid(['残差 (%)','VMEC','DESC','DESC 降低残余电流'],bounds([
+        [('0.759516','2.792105'),('0.782100','2.774789'),('0.781698','2.754729')],
+        [('1.588220','5.652501'),('1.625345','5.636253'),('1.625360','5.638592')],
+        [('0.903190','3.133291'),('0.921697','3.190465'),('0.921365','3.191283')]]),'CFQS 边界统计',True)
+      +para('三组法向场均值在 0.62% 至 0.64% 之间，峰值约为 2.8%。降低残余体电流后，法向场峰值只降低约 0.020 个百分点。同一边界上的真空场匹配误差仍然存在。')
+      +h('ncsx','NCSX 有限比压平衡')
+      +para('采用 HINT 算例的 <code>wout_ncsx_c09r00_free_nonnegative.nc</code>，NS = 99、MPOL = 11、NTOR = 6。保留 78 根有源线圈及其实际电流。外侧场包含等离子体和面电流的贡献。')
+      +para('从 WOUT 内侧场与 NESTOR 真空侧场的跳跃得到面电流，用曲面度规投影到无散分量。两行均使用这份相同的面电流，以固定界面电流这一条件。DESC 行没有针对自身边界跳跃独立拟合面电流。')
+      +grid(summary,nc,'NCSX 四指标',True)
+      +grid(['残差 (%)','VMEC','DESC'],bounds([
+        [('0.225314','0.965609'),('0.360197','1.351617')],
+        [('0.290941','1.124744'),('0.436304','1.998827')],
+        [('0.383602','1.592206'),('0.463465','1.745452')]]),'NCSX 边界统计',True)
+      +para('固定边界重解后，法向场面积均值增加约 0.110 个百分点，峰值增加约 0.386 个百分点。有限比压下，仅复现 LCFS 形状不能保证各项场跳跃一致。')
+      +h('evaluation','如何比较这些数值')
+      +items('<strong>边界采样。</strong>采用官方 DESC 0.17.4 复核存量场数据。每场周期在 384 × 384 个相同位置评估，虚拟套壳源网格在 CFQS 为 192 × 192，在 NCSX 为 384 × 384。WOUT 的边界场由最外两个半网格点外推。','<strong>体力积分。</strong>DESC 取 55 阶求积。VMEC 直接从 WOUT 的几何、磁场、压强和带符号雅可比的电流谱重建全域体积分，保留 Nyquist 谱。每场周期用 128 × 128 个角度点，每个 s 区间用 4 点高斯积分。','<strong>估计精度。</strong>改变径向差分、插值和端区处理，CFQS 的 f<sub>V</sub> 约为 0.01976–0.02011，NCSX 约为 0.02197–0.02234。这是后处理敏感性范围，未检验 VMEC 平衡随谱阶数的收敛。')
+      +'<details><summary>WOUT 体力残差的重建方法</summary>'
+      +para('使用 VMEC 的 (s, u, v) 坐标，s 为归一化环向磁通。谱相位取 mu − x<sub>n</sub>v，x<sub>n</sub> 已含场周期数。由 <code>rmnc</code>、<code>zmns</code> 构造几何基矢，雅可比 𝒥 保留符号。')
+      +para('取 C<sup>i</sup> = 𝒥J<sup>i</sup>。切向的 C<sup>u</sup>、C<sup>v</sup> 由 <code>currumnc</code>、<code>currvmnc</code> 给出，法向 C<sup>s</sup> = (∂<sub>u</sub>B<sub>v</sub> − ∂<sub>v</sub>B<sub>u</sub>)/μ₀。将全网格压强和电流、半网格磁场谱沿 s 分片三次插值，奇数 m 的几何与场量先提取 √s 因子。')
+      +para('由 J × B − ∇p 的协变分量和磁压梯度，分别计算两个矢量模的体积分后相除。改变端区外推和径向电流构造方式，按完整体积重新积分，得到上列敏感性范围。')+'</details>'
+      +note('此处检验的是已存平衡与外部线圈的相容性。WOUT 重建值与 VMEC 迭代日志中的力误差定义不同。两种离散表示也不同，不能据此对求解器精度排序。'))
+
+def vacuum():
+    coeff=sup(absval(low(mi('B'),row(mi('m'),mi('n')))),mn(2))
+    fB=low(mi('f'),mi('B'))+E+tag('msqrt',frac(low(mo('∑'),row(mi('m'),mo(','),mi('n'),mo('≠'),mn(0)))+coeff,low(mo('∑'),row(mi('m'),mo(','),mi('n')))+coeff))
+    return (para('用有效波纹度衡量新经典输运，替代直接降低准轴对称（QA）误差的目标。优化后，外缘有效波纹度降低约 33%，LCFS 的 QA 误差只降低约 2.4%。两项指标的径向变化并不同步。')
+      +toc(('search','优化方法'),('ripple','有效波纹度与 QA'),('well','磁井与几何'),('boozer','Boozer 场强'))
+      +h('search','优化方法')
+      +para('固定线圈几何，允许调整线圈电流、LCFS 和总环向磁通。约束大半径 R₀、环径比 A 和环向场参数 G 接近原版真空场，要求大部分磁面具有正磁井，法向场面积均值与峰值均不超过原版。')
+      +para('优化搜索采用 VMEC 自由边界平衡与 NEO。以 ρ = 0.30、0.55、0.75、0.95 附近四个磁面上 ε<sub>eff</sub><sup>3/2</sup> 的算术平均值排序。随后用 DESC 对选中边界重解平衡，并用官方 0.17.4 的后处理复核。两套计算各自与本程序的原版结果比较。')
+      +grid(['四面平均 ε<sub>eff</sub><sup>3/2</sup>','原版','优化后','相对变化'],[
+      ['VMEC + NEO','8.59482 × 10⁻⁵','6.46436 × 10⁻⁵','−24.79%'],
+      ['DESC 复核','4.49285 × 10⁻⁵','3.48647 × 10⁻⁵','−22.40%']],'四个目标磁面的输运指标',True)
+      +para('NEO 取最接近目标半径的半网格点，DESC 取指定半径。两者给出的绝对值不同，但在各自的计算中平均值均下降。四面平均仅代表所选磁面的有效波纹度指标。')
+      +h('ripple','有效波纹度与准轴对称误差')
+      +para('下表及本页图形采用 DESC 复核结果。QA 误差取 Boozer 场强谱中非轴对称谐波的二范数与全谱二范数之比。分母包含常数项 B₀₀，n 是环向模数。')
+      +eq(fB)
+      +grid(['量','原版','优化后','相对变化'],[
+      ['ε<sub>eff</sub>，ρ = 0.55','0.00066576','0.00074632','+12.10%'],
+      ['ε<sub>eff</sub>，ρ = 1','0.00299717','0.00199700','−33.37%'],
+      ['f<sub>B</sub>，ρ = 0.50','0.01052207','0.01058532','+0.60%'],
+      ['f<sub>B</sub>，ρ = 1','0.03079239','0.03005878','−2.38%']],'真空场对照',True)
+      +gallery(('ripple','有效波纹度 ε<sub>eff</sub>','原版和优化真空场的有效波纹度'),('qa','QA 误差 f<sub>B</sub>','原版和优化真空场的非轴对称谱占比'))
+      +para('在四个目标磁面中，仅 ρ = 0.95 处的有效波纹度下降。放到 20 个等间隔磁面上看，改善集中在 ρ = 0.80–1.00，另有 ρ = 0.20 和 0.25 两点下降。用四面平均值判断整个截面的输运会掩盖中间区域的回升。')
+      +h('well','磁井与磁面几何')
+      +para('真空场采用 DESC 的 <code>magnetic well</code>。当压强梯度为零时，W = V (d⟨B²⟩/dρ) / [(dV/dρ) ⟨B²⟩]，其中 V 是磁面包围的体积。两组平衡在全部离轴采样点的磁井均为正，边缘磁井由 2.275% 降至 1.700%。磁井减弱，不能单凭其符号判定完整 MHD 稳定性。')
+      +gallery(('well','磁井 W'),('iota','旋转变换 ι'))
+      +grid(['物理量','原版真空场','优化真空场'],[
+       ['R₀ (m)','0.995924','0.995961'],['A','4.343888','4.344025'],['G (T·m)','1.0016648','1.0016636'],
+       ['法向场面积均值 (%)','0.635719','0.634648'],['法向场采样峰值 (%)','2.754729','2.326516']],'真空装置约束',True)
+      +para('本表使用真空优化当时的标尺。有限比压参考平衡的装置标尺见'+link(P,'平衡与面电流势','#eq')+'。')
+      +gallery(('sections','两个环向位置的磁面截面','蓝线为原版，红线为优化结果。左侧为半个场周期，右侧为零环向角。'),kind='one narrow')
+      +h('boozer','LCFS 的 Boozer 场强')
+      +para('两幅图采用相同的色标和角度方向。横向覆盖一个场周期，强场在 θ<sub>B</sub> ≈ π 附近。蓝色为弱场，红色为强场。')
+      +gallery(('boozer-reference','原版真空场'),('boozer-optimized','优化真空场'))
+      +note('两组场强等值线仍以近水平结构为主，LCFS 的非轴对称谱占比均约为 3%。这一结果未显示明显偏离 QA、转向环向全向性（TO）或分段全向性（pwO）的趋势。仅凭等值线外观不能判定全向性。'))
+def case1():
+    return (para('Case1 选择 k = 1、q = 1、η = 0.01。温度和密度都按 1 − 0.99ρ² 变化，总压强形状为 (1 − 0.99ρ²)²。')
+       +h('desc','参考平衡 DESC')
+       +para('从七个独立工作点比较自由边界匹配、温密比例与局部稳定性。选择名义体平均比压可直接查看对应的磁面截面。')
+       +'<nav class="list-of-links" aria-label="截面位置">'+''.join(link(D,bm,f'#b{2*i+2:02d}') for i,bm in enumerate(bms))+'</nav>'
+       +directory([(D,'查看七点的平衡参数、线圈电流、三项边界残差及九条剖面。')])
+       +h('siesta','参考平衡 SIESTA')+para(link(I,'进入预留栏目')))
+def desc():
+    slots=[(1,'实际 ⟨β⟩ (%)','.5f'),(2,'R₀ (m)','.6f'),(3,'A = R₀/a','.6f'),(4,'G<sub>LCFS</sub> (T·m)','.7f'),(5,'磁轴平均 |B| (T)','.6f'),(6,'总环向磁通 Ψ (Wb)','.6f')]
+    force=[(7,'体力 f<sub>V</sub> (10⁻³)','.4f'),(8,'LCFS 内侧 f<sub>b</sub> (10⁻³)','.4f')]
+    for j,n in enumerate(('法向场','总压','安培')):
+        for k,s in enumerate(('均值','RMS','峰值')): force.append((9+3*j+k,n+' · '+s+' (%)','.4f'))
+    force.extend([(18,'Redl L₂，dρ (%)','.4f'),(19,'Redl L₂，ds (%)','.4f')])
+    groups=['MC1','MC2','MC3','MC4','TFC10','TFC32','TFC70','IVPFC1','IVPFC2','OVPFC3']
+    currents=[(i+1,g+' (kA)','+.4f') for i,g in enumerate(groups)]+[(11,'G<sub>sheet</sub> (A)','+.3f')]
+    iota=[(12,'全域 max |ι|','.6f'),(13,'中间区域 |ι|',None),(14,'ρ，|ι| = 4/10',None),(15,'ρ，|ι| = 4/9',None),(16,'ρ，|ι| = 4/8',None)]
+    op=[(17,'n<sub>e</sub>(0) (10¹⁹ m⁻³)','.5f'),(18,'T<sub>e</sub>(0) (keV)','.5f'),(19,'两组分最小 ν<sub>∗</sub>','.6f'),(20,'ν<sub>∗e</sub> / ν<sub>∗i</sub>，ρ = 0.5',None),(21,'最大弦均密度 / Sudo (%)','.3f')]
+    faces=''.join(figure(f'section-b{i*2+2:02d}',f'⟨β⟩ = {v}',f'名义比压 {v} 的磁面和原始真空场对照').replace('<figure>',f'<figure id="b{i*2+2:02d}">') for i,v in enumerate(bms))
+    return (para('Case1 采用 k = q = 1、η = 0.01，电子和离子的密度、温度分别相同。七个自由边界平衡均保持 n/n₀ = T/T₀ = 1 − 0.99ρ²，名义体平均比压从 0.2% 增至 1.4%。')
+     +toc(('equilibria','平衡参数'),('residual','平衡残差'),('coils','线圈电流'),('operating','温密与碰撞率'),('rational','有理面'),('sections','磁面截面'),('profiles','径向剖面'),('stability','局部稳定性'))
+     +h('equilibria','七个工作点的平衡参数')
+     +para('各列分别求解。固定线圈位置，调节线圈电流、边界形状、总环向磁通与电流剖面，使边界条件和 QA–Redl 自举电流同时满足数值要求。气球模仅在求解后评估。')
+     +matrix(a,slots,'平衡参数')
+     +h('residual','体内与边界残差')
+     +para('体力残差采用 55 阶体积求积。边界三项在每场周期 192 × 192 的网格统计。均值与 RMS 按实际曲面面积加权，峰值为采样最大值。Redl 误差取 161 个磁面，定义见'+link(P,'DESC 数值精度','#residual')+'。')
+     +matrix(a,force,'力平衡、边界与自举电流残差')
+     +para('七点的 f<sub>V</sub> 均低于 10⁻³。三项边界残差的最高采样峰值为 0.284%，出现在 1.4% 点的法向场。')
+     +h('coils','线圈电流与面电流势')
+     +para('CFQS 的 34 根线圈按 10 组给出。每组模块化线圈（MC）和环向场线圈（TFC）各含 4 根线圈，每组极向场线圈（PFC）各含 2 根。表中为单根线圈的带符号电流，方向按线圈文件约定。G<sub>sheet</sub> 为净极向面电流，I<sub>sheet</sub> 固定为零。')
+     +matrix(b,currents,'线圈电流和净极向面电流')
+     +para('这些工作点允许电流换向，尚未施加实际电源极性、额定电流及共用电源约束。各列不能直接作为连续升压的供电时序。')
+     +h('operating','温密比例与归一化碰撞率')
+     +para('ν<sub>∗e</sub> 与 ν<sub>∗i</sub> 使用 QA–Redl 定义，在 ρ = 0.5 直接取值，表中斜线分隔电子与离子两项。密度占比取两条中平面径向弦中较大的弦平均值，Sudo 密度上限按吸收功率 0.25 MW 估算。')
+     +matrix(b,op,'温密比例、碰撞率与密度限值')
+     +para('以中径 0.01 ≤ ν<sub>∗</sub> ≤ 1 为工作点筛选区间，0.4% 和 0.6% 点低于下界，1.0% 和 1.2% 点高于上界。该区间用于物理筛选，不是平衡收敛的判据。')
+     +h('rational','旋转变换与有理面')
+     +para('图中保留 DESC 的有符号 ι，表格取 |ι|。中间区域指 0.2 ≤ ρ ≤ 0.9。每格给出全径向范围内的交点位置，破折号表示未检测到该交点。')
+     +matrix(b,iota,'有理面穿越位置')
+     +note('1.0% 和 1.2% 点分别在 ρ ≈ 0.288 和 0.296 穿过 4/9。其余五点在中间区域避开表中三条共振。该筛查只定位有理面，不能确定磁岛宽度或证明无岛。')
+     +h('sections','磁面截面与原始真空场')
+     +para('每幅图同时显示半个场周期处（左，φ = π/2）和零环向角处（右，φ = 0）。灰线和叉号为原始真空场，彩线和空心圆为有限比压平衡。磁面取 ρ = 0.25、0.50、0.75、1.00。')
+     +'<div class="gallery surfaces">'+faces+'</div>'
+     +h('profiles','径向剖面')
+     +para('九幅图沿用相同的比压配色。横坐标 ρ 为归一化环向磁通的平方根。点击图片可以放大查看采样点或切换相邻图。')
+     +sub('温度、密度与总压强')+gallery(('temperature','电子与离子温度'),('density','电子与离子密度'),('pressure','双组分总压强'),('current','环向体电流密度与 QA–Redl 对照'))
+     +para('电流密度图中实线为平衡结果，虚线为 QA–Redl。轴处 I(0) = I′(0) = 0，薄壳平均电流密度仍可有限。0.8% 和 1.4% 两点在最外层与 Redl 局部反号，边缘差值约为各自剖面峰值的 2% 和 3%。这里画的是体电流密度，面电流密度 K 的单位为 A/m。')
+     +sub('旋转变换、准轴对称性与输运')
+     +gallery(('iota','旋转变换 ι'),('qa','QA 误差 f<sub>B</sub>'))
+     +para('旋转变换图的虚线标出 0.2 ≤ ρ ≤ 0.9 内的 |ι| = 4/10、4/9 和 4/8。QA 误差与有效波纹度均使用对数纵轴。有效波纹度图的菱形为 ρ = 0.30、0.60、1.00 的加密值。')
+     +gallery(('ripple','有效波纹度 ε<sub>eff</sub>'),kind='one')
+     +h('stability','局部稳定性')
+     +gallery(('mercier','Mercier 判据'),('ballooning','无穷大 n 理想气球模最大本征值'))
+     +para('Mercier 纵轴为对称对数刻度。气球模图只显示 D<sub>Mercier</sub> &gt; 0 的采样面，正、负半轴分别采用线性刻度。λ<sub>max</sub> &gt; 0 表示局部不稳定。')
+     +para('0.2% 至 1.2% 各点在上述有效采样面内均未发现正本征值。1.4% 平衡的 38 个有效面中有 12 个出现正值，峰值约 1.26 × 10⁻³，位于 ρ = 0.625。七个工作点的温密比例和线圈电流各不相同，不能据此确定唯一的临界比压。'))
+
+LOGO="""<svg viewBox="0 0 90 90" fill="none" aria-hidden="true">
+<g transform="translate(45 45) rotate(-21)" stroke-width="1.7">
+<ellipse rx="42" ry="24" stroke="#eaf7fd"/>
+<ellipse rx="18" ry="8" stroke="#eaf7fd"/>
+<g stroke="#7bc4e9"><ellipse cx="30" rx="12" ry="14"/><ellipse cx="-30" rx="12" ry="14"/>
+<ellipse cx="0" cy="16" rx="16" ry="8"/><ellipse cx="0" cy="-16" rx="16" ry="8"/>
+<ellipse cx="21" cy="11" rx="14" ry="9.5" transform="rotate(-28 21 11)"/>
+<ellipse cx="-21" cy="-11" rx="14" ry="9.5" transform="rotate(-28 -21 -11)"/>
+<ellipse cx="-21" cy="11" rx="14" ry="9.5" transform="rotate(28 -21 11)"/>
+<ellipse cx="21" cy="-11" rx="14" ry="9.5" transform="rotate(28 21 -11)"/></g></g></svg>"""
+INDEX=[]
+def text(fragment):
+    return ' '.join(unescape(re.sub('<[^>]*>',' ',fragment)).split())
+def render(path,title,body,extra='',reserve=False):
+    global prefix,here
+    here=path
+    prefix='../'*len(path.split('/')) if path else ''
+    search=path=='Source-Code'
+    html=body()
+    if not search and not reserve and path not in ('',PREP,'Case1'):
+        for start,group in enumerate(re.split(r'<h2 id="',html)):
+            if not start:
+                anchor='';label=title
+            else:
+                anc,group=group.split('">',1)
+                section,group=group.split('</h2>',1)
+                anchor='#'+anc;label=title+' / '+text(section)
+            # Include row and column labels, not the numerical cells.
+            flat=text(re.sub(r'<(?:table|nav|math)\b.*?</(?:table|nav|math)>','',group,flags=re.S))
+            headers = dict.fromkeys(text(t) for t in re.findall(r'<th\b[^>]*>(.*?)</th>',group,flags=re.S))
+            headers = [v for v in headers if not v.endswith('%')]
+            INDEX.append([path+'/index.html'+anchor,label,flat.replace('原图 ↗','')+' '+' '.join(headers)])
+    if not path:crumb='首页'
+    else:
+        crumb=f'<a href="{prefix}index.html">首页</a><span class="sep">/</span>'
+        if '/' in path:
+            crumb+=link(path.split('/')[0])+'<span class="sep">/</span>'
+        crumb+=f'<span>{title}</span>'
+    after=('<footer><a href="#top">返回页首 ↑</a>'+extra+'</footer>') if not reserve else ''
+    script='<script defer src="search-index.js"></script>' if search else ''
+    target=path+('/search.html' if search else '/index.html') if path else 'index.html'
+    root=prefix+'Source-Code/'
+    put(target,f"""<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · CFQS</title>
+<link rel="stylesheet" href="{root}book.css"><link rel="stylesheet" href="{root}manual.css"><link rel="stylesheet" href="{root}site.css">
+{script}<script defer src="{root}site.js"></script>
+</head><body id="top"><a class="book-skip" href="#content">跳至正文</a>
+<aside class="book-rail"><div class="book-head"><a class="book-brand" href="{prefix}index.html">{LOGO}<span>CFQS<small>低比压平衡与稳定性</small></span></a>
+<form class="book-find" role="search" action="{root}search.html"><input type="search" name="q" aria-label="搜索全站" placeholder="搜索全站" required></form></div>
+<nav aria-label="全站目录" class="book-toc">{nav()}</nav></aside>
+<div class="book-pane">
+<nav class="book-crumb" aria-label="当前位置">{crumb}<a class="repo" href="{REPO}">GitHub ↗</a></nav>
+<main class="book-document chapter" id="content">
+<h1>{title}</h1>
+{html}
+{after}
+</main></div>
+<dialog id="viewer" aria-labelledby="view-title"><div class="bar"><strong id="view-title"></strong><button id="back" aria-label="上一张">←</button><button id="forward" aria-label="下一张">→</button><a id="original" rel="noopener" target="_blank">原图 ↗</a><button id="close">关闭</button></div><div class="canvas"><img id="full-figure" alt=""></div></dialog>
+</body></html>""")
+def empty():return '<p class="small">暂无内容。</p>'
+def find():
+    return '<form class="find-head" role="search"><input id="q" type="search" name="q" aria-label="检索词" placeholder="检索词"><button>搜索</button></form><p id="book-count" role="status"></p><ul id="book-matches"></ul>'
+render('','CFQS 低比压平衡与稳定性',home)
+render(PREP,PREP,prep)
+for key,fn,nxt in [(S,shape,P),(P,precision,B),(B,calibration,V),(V,vacuum,D),(D,desc,None)]:
+    prefix='../../'
+    render(key,TITLES[key],fn,link(nxt,'下一节 · '+TITLES[nxt]+' →') if nxt else link(P,'查看计算精度'))
+render('Case1','Case1',case1)
+render(I,TITLES[I],empty,reserve=True)
+for j in range(2,7):render(f'Case{j}',f'Case{j}',empty,reserve=True)
+put('Source-Code/search-index.js','window.CFQS_INDEX = '+json.dumps(INDEX,ensure_ascii=False,indent=1)+';')
+render('Source-Code','全站搜索',find)
+def url(key):return BASE+quote(key)+'/'
+
+put('README.md',f"""# CFQS 低比压平衡与稳定性研究
+
+[进入 CFQS 研究网站]({BASE})
+
+| 栏目 | 内容 |
+| --- | --- |
+| [剖面形状控制公式]({url(S)}) | 温度、密度与总压强的关系，六组剖面参数 |
+| [DESC 数值精度]({url(P)}) | 平衡、面电流、四项残差和后处理的统一设置 |
+| [自由边界指标校准]({url(B)}) | 同一 LCFS 上 CFQS 与 NCSX 的 VMEC、DESC 对照 |
+| [CFQS 真空场优化]({url(V)}) | 有效波纹度、QA 误差、磁井和 Boozer 场强的变化 |
+| [Case1 · 参考平衡 DESC]({url(D)}) | 名义体平均比压 0.2% 至 1.4% 的七点表格、磁面与径向剖面 |
+
+各工作点独立求解。旋转变换穿越位置不能用来直接确定磁岛宽度。气球模图仅显示 Mercier 判据为正的采样面。
+
+[数据准备](数据准备/) 与 [Case1](Case1/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case1 的 SIESTA 栏目与 Case2 至 Case6 预留。仓库提供网页所用图表，未附求解器与原始平衡文件。
+
+[Source-Code](Source-Code/) 保存静态站点生成器、样式、搜索脚本和字体许可。GitHub Pages 从 main 分支根目录发布。在本目录用 Python 3.9 或更高版本执行 `python3 Source-Code/build.py` 重建页面，执行 `python3 -m http.server 8000` 后访问 [本地首页](http://localhost:8000/)。
+""")
+print('Built',len(list(ROOT.rglob('*.html'))),'pages and',len(INDEX),'search entries')
