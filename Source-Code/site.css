@@ -77,11 +77,10 @@ button{font:inherit;cursor:pointer}
  .book-document.chapter{padding:1.2rem 1.3rem}
  .book-rail .book-brand svg{width:2.75rem;height:2.75rem}
  .book-rail .book-head{margin-bottom:0}
- .book-rail .book-toc{grid-template-columns:repeat(6,minmax(0,1fr));padding-block:.38rem .63rem;gap:.08rem}
- .book-rail .book-toc section{margin:0;grid-column:span 1}
- .book-rail .book-toc section:nth-child(-n+2){grid-column:span 3}
- .book-rail .book-toc section:nth-child(n+3){grid-row:2}
- .book-rail .book-toc section:last-child{grid-column:span 2}
+ .book-rail .book-toc{grid-template-columns:repeat(12,minmax(0,1fr));padding-block:.38rem .63rem;gap:.08rem}
+ .book-rail .book-toc section{margin:0;grid-column:span 3}
+ .book-rail .book-toc section:nth-child(-n+3){grid-column:span 4}
+ .book-rail .book-toc section:nth-child(n+4){grid-row:2}
  .book-rail .book-toc h2{font-size:.86rem}
  .book-toc li a{font-size:.88rem;line-height:1.5}
  .book-pane .chapter :is(th,td){padding:.45rem .56rem}
@@ -92,6 +91,9 @@ button{font:inherit;cursor:pointer}
  .book-pane .data-matrix :is(th:first-child,td:first-child){max-width:39vw;white-space:normal;overflow-wrap:anywhere;background-clip:padding-box}
 }
 @media(max-width:525px){
+ .book-rail .book-toc section:nth-child(-n+3){grid-column:span 6}
+ .book-rail .book-toc section:nth-child(3){grid-row:2 / span 2}
+ .book-rail .book-toc section:nth-child(n+6){grid-row:3}
  .gallery.surfaces{grid-template-columns:minmax(0,1fr)}
  .book-document.chapter{padding-inline:1rem}
  .chapter .table-scroll table:not(.data-matrix){min-width:0}
