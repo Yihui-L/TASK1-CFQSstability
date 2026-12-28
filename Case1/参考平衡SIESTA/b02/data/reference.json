@@ -1,9 +1,10 @@
 {
   "nominal_beta_percent": 0.2,
+  "selected": "matchA",
   "sha256": "4a8a3327035212209f9a75109e81541032bb4bc406f6da1db0ee2c55cc71fd3e",
   "DESC": "0.17.4",
   "SIESTA_lyh": "3daf2e5",
-  "SIESTA_exe_sha256": "098fbcad96566c45b16a5f8147c520ece0f8e8c6c81e5ecc95dd5e09b75d5fa2",
+  "SIESTA_exe_sha256": "69cc13a2dbb49932c0527059528eaf38765e5619adc8d32a779a110dbe19b446",
   "groups": [
     "MC1",
     "MC2",
@@ -39,5 +40,20 @@
     48762.90659575218,
     47142.22623481844,
     1263.7242330775077
-  ]
+  ],
+  "mpi_ranks": 20,
+  "resist_substeps": 10,
+  "toroidal_flux_Wb": 0.1457029683420477,
+  "wout_surfs": 193,
+  "mgrid_shape": [
+    240,
+    252,
+    80
+  ],
+  "pc_helmholtz_ampere_error": 6.0338e-10,
+  "coil_sha256": "7a4cc43d4518fec450bc035aeea390f43c90cd6cd5ab5429ca394a57cbb83fd5",
+  "wout_sha256": "df084b060024be59210e06821122cf88a2ead2727aa8fae57c82eba4fc7b4ad9",
+  "wall_sha256": "7dd106692dfa2fc0007abf38452898fdef66f6122fe711170b9bd4e348e2d311",
+  "patch_sha256": "67f075ef00998cba01d9622a90e3fb5eeb9384dea6e701ab8ce141d46083241b",
+  "final_checkpoint_sha256": "01efe24a0de825e3b05aacd16579d0590dccfd09417b8858536ba919552e4df1"
 }

@@ -9,7 +9,7 @@
 | [自由边界指标校准](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/%E8%87%AA%E7%94%B1%E8%BE%B9%E7%95%8C%E6%8C%87%E6%A0%87%E6%A0%A1%E5%87%86/) | 同一 LCFS 上 CFQS 与 NCSX 的 VMEC、DESC 对照 |
 | [CFQS 真空场优化](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/CFQS%E7%9C%9F%E7%A9%BA%E5%9C%BA%E4%BC%98%E5%8C%96/) | 有效波纹度、QA 误差、磁井和 Boozer 场强的变化 |
 | [Case1 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | 七个工作点的温密变化、有理面筛查、平衡参数、磁面与径向剖面 |
-| [Case1 · 参考平衡 SIESTA](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/) | [0.2% 自由边界重算](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b02/)、收敛性、剖面、庞加莱截面和磁岛验证 |
+| [Case1 · 参考平衡 SIESTA](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/) | [0.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b02/)、[1.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b14/) 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
