@@ -1,0 +1,575 @@
+{
+  "state": "Terminal",
+  "grid": {
+    "nrad": 163,
+    "plasma_nrad": 97,
+    "mpol": 14,
+    "ntor": 12,
+    "nfp": 2
+  },
+  "iteration": 14,
+  "role": "final",
+  "termination": "iteration_limit",
+  "fsq": 8.970409367842339e-07,
+  "phi_deg": [
+    0.0,
+    22.5,
+    45.0,
+    67.5,
+    90.0
+  ],
+  "half_grid_support": [
+    0.005208333333333333,
+    1.6822916666666667
+  ],
+  "geometry": [
+    {
+      "same_parameter_max_m": 2.2211398302543545e-15,
+      "nearest_sample_max_m": 2.2211398302543545e-15,
+      "bidirectional_curve_gap_m": 1.6326319374041212e-15
+    },
+    {
+      "same_parameter_max_m": 1.784146017590271e-15,
+      "nearest_sample_max_m": 1.784146017590271e-15,
+      "bidirectional_curve_gap_m": 1.5980296764523516e-15
+    },
+    {
+      "same_parameter_max_m": 1.9988350781470995e-15,
+      "nearest_sample_max_m": 1.9988350781470995e-15,
+      "bidirectional_curve_gap_m": 1.79383492860469e-15
+    },
+    {
+      "same_parameter_max_m": 1.7798229048217483e-15,
+      "nearest_sample_max_m": 1.7798229048217483e-15,
+      "bidirectional_curve_gap_m": 1.7136679897814678e-15
+    },
+    {
+      "same_parameter_max_m": 1.8875832159447663e-15,
+      "nearest_sample_max_m": 1.8875832159447663e-15,
+      "bidirectional_curve_gap_m": 1.7554167342883505e-15
+    }
+  ],
+  "weighted_divh_max_relative": 3.5035812319060736e-14,
+  "JBphi": {
+    "lo": -0.20997931159133287,
+    "hi": -0.00023866081737343334,
+    "sample_grid": [
+      162,
+      96,
+      100
+    ]
+  },
+  "analytic_error_rho": {
+    "32": 1.7918087347190692e-08,
+    "64": 1.1179093206692414e-09,
+    "128": 6.983852385289424e-11
+  },
+  "interpolant": "native half mesh; linear JB^u and JB^phi, radial JB^rho is their modewise integrated tangential divergence with sign reversed",
+  "status_codes": {
+    "0": "complete",
+    "1": "inner half-grid limit",
+    "2": "outer half-grid limit",
+    "3": "JBphi zero or reversal",
+    "4": "nonfinite"
+  },
+  "angle": "geometric phi advancing one field period 2*pi/NFP per return; all m,n retained; RK4; no clipping or extrapolation",
+  "interpretation": "Reference coordinates, not necessarily flux labels. Loss of support is not wall impact. Step sensitivity on long trajectories is separate from field resolution and force convergence.",
+  "step_checks": [
+    {
+      "steps": 512,
+      "checks": {
+        "all": {
+          "short_map_error_m": {
+            "n": 5791,
+            "median": 1.1401872729405354e-10,
+            "p95": 3.5864023769256313e-09,
+            "p99": 7.266024340029878e-08,
+            "maximum": 3.0155564408154173e-07
+          },
+          "status_disagreements": 0,
+          "roundtrip_error_m": {
+            "n": 284,
+            "median": 1.8455533669474685e-13,
+            "p95": 1.4468558784044838e-11,
+            "p99": 2.573337506514702e-10,
+            "maximum": 9.844005557286234e-10
+          },
+          "reverse_completed": 284,
+          "forward_completed": 284
+        },
+        "core": {
+          "short_map_error_m": {
+            "n": 540,
+            "median": 2.7329273018844588e-11,
+            "p95": 8.144205901468937e-11,
+            "p99": 1.0916989161215829e-10,
+            "maximum": 1.253686876213642e-10
+          },
+          "status_disagreements": 0,
+          "roundtrip_error_m": {
+            "n": 27,
+            "median": 8.512457745499677e-15,
+            "p95": 1.8213947978762884e-14,
+            "p99": 2.2558403967068176e-14,
+            "maximum": 2.340996600956547e-14
+          },
+          "reverse_completed": 27,
+          "forward_completed": 27
+        },
+        "middle": {
+          "short_map_error_m": {
+            "n": 3800,
+            "median": 1.0103098637156727e-10,
+            "p95": 5.03435550130608e-10,
+            "p99": 1.025596249834374e-09,
+            "maximum": 1.6600038274174428e-09
+          },
+          "status_disagreements": 0,
+          "roundtrip_error_m": {
+            "n": 190,
+            "median": 1.2730054358190183e-13,
+            "p95": 2.359982412984625e-12,
+            "p99": 3.816360287591884e-12,
+            "maximum": 5.070227130632398e-12
+          },
+          "reverse_completed": 190,
+          "forward_completed": 190
+        },
+        "edge": {
+          "short_map_error_m": {
+            "n": 880,
+            "median": 2.666644655280614e-10,
+            "p95": 1.5120907514071005e-09,
+            "p99": 2.3431421058523228e-09,
+            "maximum": 3.924108879294053e-09
+          },
+          "status_disagreements": 0,
+          "roundtrip_error_m": {
+            "n": 44,
+            "median": 8.713719004113692e-13,
+            "p95": 7.121987927471017e-12,
+            "p99": 1.0732847896121112e-11,
+            "maximum": 1.256833578608906e-11
+          },
+          "reverse_completed": 44,
+          "forward_completed": 44
+        },
+        "outside": {
+          "short_map_error_m": {
+            "n": 571,
+            "median": 3.790883298860503e-09,
+            "p95": 1.350844240010989e-07,
+            "p99": 2.4120931899671515e-07,
+            "maximum": 3.0155564408154173e-07
+          },
+          "status_disagreements": 0,
+          "roundtrip_error_m": {
+            "n": 23,
+            "median": 5.318529408727512e-11,
+            "p95": 3.862938103472012e-10,
+            "p99": 8.555947386620537e-10,
+            "maximum": 9.844005557286234e-10
+          },
+          "reverse_completed": 23,
+          "forward_completed": 23
+        }
+      },
+      "flux_map_body": [
+        {
+          "delta": 1e-05,
+          "relative_defect": {
+            "n": 63,
+            "median": 1.4740297871185248e-10,
+            "p95": 1.8282951907977452e-07,
+            "p99": 2.756798623004824e-07,
+            "maximum": 3.947489838340701e-07
+          }
+        },
+        {
+          "delta": 2e-06,
+          "relative_defect": {
+            "n": 63,
+            "median": 5.034805905523854e-10,
+            "p95": 7.685218961217538e-08,
+            "p99": 2.861140278453972e-07,
+            "maximum": 4.2021162338645723e-07
+          }
+        }
+      ],
+      "flux_map_edge": [
+        {
+          "delta": 1e-05,
+          "relative_defect": {
+            "n": 63,
+            "median": 1.6730833718447968e-08,
+            "p95": 3.2240992127174897e-06,
+            "p99": 4.959128721790941e-06,
+            "maximum": 5.258462275836706e-06
+          }
+        },
+        {
+          "delta": 2e-06,
+          "relative_defect": {
+            "n": 63,
+            "median": 1.1916824527169467e-08,
+            "p95": 4.616076152796909e-06,
+            "p99": 1.35369702977739e-05,
+            "maximum": 1.3886833972742707e-05
+          }
+        }
+      ]
+    }
+  ],
+  "independent_DOP853_m": {
+    "n": 8,
+    "median": 4.359887911299454e-12,
+    "p95": 1.6305995522388037e-10,
+    "p99": 2.0872962737564506e-10,
+    "maximum": 2.2014704541358625e-10
+  },
+  "steps_per_period": 512,
+  "step_deg": 0.3515625,
+  "seeds": 309,
+  "periods": 512,
+  "panels": "All panels use the full set of seeds.",
+  "traces": {
+    "all": {
+      "seeds": 309,
+      "survive": 275,
+      "inner": 0,
+      "outer": 34,
+      "stop_periods": {
+        "n": 309,
+        "median": 512.0,
+        "p95": 512.0,
+        "p99": 512.0,
+        "maximum": 512.0
+      }
+    },
+    "core": {
+      "seeds": 27,
+      "survive": 27,
+      "inner": 0,
+      "outer": 0,
+      "stop_periods": {
+        "n": 27,
+        "median": 512.0,
+        "p95": 512.0,
+        "p99": 512.0,
+        "maximum": 512.0
+      }
+    },
+    "middle": {
+      "seeds": 190,
+      "survive": 190,
+      "inner": 0,
+      "outer": 0,
+      "stop_periods": {
+        "n": 190,
+        "median": 512.0,
+        "p95": 512.0,
+        "p99": 512.0,
+        "maximum": 512.0
+      }
+    },
+    "edge": {
+      "seeds": 44,
+      "survive": 44,
+      "inner": 0,
+      "outer": 0,
+      "stop_periods": {
+        "n": 44,
+        "median": 512.0,
+        "p95": 512.0,
+        "p99": 512.0,
+        "maximum": 512.0
+      }
+    },
+    "outside": {
+      "seeds": 48,
+      "survive": 14,
+      "inner": 0,
+      "outer": 34,
+      "stop_periods": {
+        "n": 48,
+        "median": 3.17578125,
+        "p95": 512.0,
+        "p99": 512.0,
+        "maximum": 512.0
+      }
+    }
+  },
+  "crossings_per_plane": [
+    140966,
+    140955,
+    140950,
+    140940,
+    140934
+  ],
+  "long_step_halving": {
+    "all": {
+      "common_crossings_m": {
+        "n": 140966,
+        "median": 5.51836507463516e-09,
+        "p95": 8.01497729484418e-08,
+        "p99": 3.4485220611783165e-06,
+        "maximum": 0.6479342917021077
+      },
+      "status_disagreements": 0,
+      "complete_both": 275,
+      "complete_crossings_m": {
+        "n": 140800,
+        "median": 5.5100720872058536e-09,
+        "p95": 7.959237860121962e-08,
+        "p99": 3.4572971399854426e-06,
+        "maximum": 0.6479342917021077
+      },
+      "radial_quantile_difference": {
+        "n": 825,
+        "median": 2.781124219808362e-10,
+        "p95": 6.2041314530247805e-09,
+        "p99": 1.7048949653197721e-06,
+        "maximum": 0.016820906953573855
+      }
+    },
+    "core": {
+      "common_crossings_m": {
+        "n": 13824,
+        "median": 2.9331340485767434e-10,
+        "p95": 2.3430086652438234e-09,
+        "p99": 3.3994049965967895e-09,
+        "maximum": 4.2022611522299415e-09
+      },
+      "status_disagreements": 0,
+      "complete_both": 27,
+      "complete_crossings_m": {
+        "n": 13824,
+        "median": 2.9331340485767434e-10,
+        "p95": 2.3430086652438234e-09,
+        "p99": 3.3994049965967895e-09,
+        "maximum": 4.2022611522299415e-09
+      },
+      "radial_quantile_difference": {
+        "n": 81,
+        "median": 6.326673213097322e-11,
+        "p95": 2.0303785042141698e-10,
+        "p99": 2.0892141766593046e-10,
+        "maximum": 2.2207524014161706e-10
+      }
+    },
+    "middle": {
+      "common_crossings_m": {
+        "n": 97280,
+        "median": 4.85155758544523e-09,
+        "p95": 2.5177570734649437e-08,
+        "p99": 3.516818658804337e-08,
+        "maximum": 5.713079714577109e-08
+      },
+      "status_disagreements": 0,
+      "complete_both": 190,
+      "complete_crossings_m": {
+        "n": 97280,
+        "median": 4.85155758544523e-09,
+        "p95": 2.5177570734649437e-08,
+        "p99": 3.516818658804337e-08,
+        "maximum": 5.713079714577109e-08
+      },
+      "radial_quantile_difference": {
+        "n": 570,
+        "median": 2.494099371475045e-10,
+        "p95": 1.3013564642561086e-09,
+        "p99": 2.993608245183103e-09,
+        "maximum": 3.7988218681839214e-09
+      }
+    },
+    "edge": {
+      "common_crossings_m": {
+        "n": 22528,
+        "median": 1.9127635077034064e-08,
+        "p95": 1.613312175305549e-07,
+        "p99": 5.120131002474496e-07,
+        "maximum": 5.233884681227985e-06
+      },
+      "status_disagreements": 0,
+      "complete_both": 44,
+      "complete_crossings_m": {
+        "n": 22528,
+        "median": 1.9127635077034064e-08,
+        "p95": 1.613312175305549e-07,
+        "p99": 5.120131002474496e-07,
+        "maximum": 5.233884681227985e-06
+      },
+      "radial_quantile_difference": {
+        "n": 132,
+        "median": 1.20534648928583e-09,
+        "p95": 2.1665006449955725e-08,
+        "p99": 8.428275716010342e-08,
+        "maximum": 1.8274438917664781e-07
+      }
+    },
+    "outside": {
+      "common_crossings_m": {
+        "n": 7334,
+        "median": 1.6226006207705796e-07,
+        "p95": 0.009900767416885097,
+        "p99": 0.2628297433335233,
+        "maximum": 0.6479342917021077
+      },
+      "status_disagreements": 0,
+      "complete_both": 14,
+      "complete_crossings_m": {
+        "n": 7168,
+        "median": 1.708475092655652e-07,
+        "p95": 0.010175218188428712,
+        "p99": 0.2675031401650039,
+        "maximum": 0.6479342917021077
+      },
+      "radial_quantile_difference": {
+        "n": 42,
+        "median": 1.6613427522571556e-08,
+        "p95": 0.004864214688574231,
+        "p99": 0.012533546595230994,
+        "maximum": 0.016820906953573855
+      }
+    }
+  },
+  "interpolation_test": {
+    "interpolant": "cubic tangential component in the nullspace of (m,k); same integrated JB^rho and discrete divergence constraint",
+    "coefficient_cancellation_abs": 3.197442310920451e-14,
+    "short_m": {
+      "n": 1171,
+      "median": 1.9660275370520457e-06,
+      "p95": 0.00014820714384598035,
+      "p99": 0.0023182988891167714,
+      "maximum": 0.009416411452780282
+    },
+    "long": {
+      "all": {
+        "common_crossings_m": {
+          "n": 140896,
+          "median": 0.0004899109778214639,
+          "p95": 0.024513471170561303,
+          "p99": 0.1609134105977456,
+          "maximum": 0.9457100588320235
+        },
+        "status_disagreements": 1,
+        "complete_both": 274,
+        "complete_crossings_m": {
+          "n": 140288,
+          "median": 0.0004884551918285223,
+          "p95": 0.022629833081202103,
+          "p99": 0.13727214384242914,
+          "maximum": 0.9457100588320235
+        },
+        "radial_quantile_difference": {
+          "n": 822,
+          "median": 1.561568339220054e-05,
+          "p95": 0.00048445401210144495,
+          "p99": 0.0038487580469637184,
+          "maximum": 0.019069084805977354
+        }
+      },
+      "core": {
+        "common_crossings_m": {
+          "n": 13824,
+          "median": 9.2174985268009e-05,
+          "p95": 0.001015935435305915,
+          "p99": 0.010590044062121547,
+          "maximum": 0.02086239634633832
+        },
+        "status_disagreements": 0,
+        "complete_both": 27,
+        "complete_crossings_m": {
+          "n": 13824,
+          "median": 9.2174985268009e-05,
+          "p95": 0.001015935435305915,
+          "p99": 0.010590044062121547,
+          "maximum": 0.02086239634633832
+        },
+        "radial_quantile_difference": {
+          "n": 81,
+          "median": 2.282322798335956e-06,
+          "p95": 9.370469268601272e-05,
+          "p99": 0.00037604771388421754,
+          "maximum": 0.00046462294686074046
+        }
+      },
+      "middle": {
+        "common_crossings_m": {
+          "n": 97280,
+          "median": 0.00039085299119992023,
+          "p95": 0.0026224269723526218,
+          "p99": 0.005090888159736673,
+          "maximum": 0.010807397072888148
+        },
+        "status_disagreements": 0,
+        "complete_both": 190,
+        "complete_crossings_m": {
+          "n": 97280,
+          "median": 0.00039085299119992023,
+          "p95": 0.0026224269723526218,
+          "p99": 0.005090888159736673,
+          "maximum": 0.010807397072888148
+        },
+        "radial_quantile_difference": {
+          "n": 570,
+          "median": 1.2051409683744296e-05,
+          "p95": 9.482279040801952e-05,
+          "p99": 0.0001734326802822928,
+          "maximum": 0.00027083978900199757
+        }
+      },
+      "edge": {
+        "common_crossings_m": {
+          "n": 22528,
+          "median": 0.004120822303693783,
+          "p95": 0.07261969863234413,
+          "p99": 0.13107685973944722,
+          "maximum": 0.29315475154701626
+        },
+        "status_disagreements": 0,
+        "complete_both": 44,
+        "complete_crossings_m": {
+          "n": 22528,
+          "median": 0.004120822303693783,
+          "p95": 0.07261969863234413,
+          "p99": 0.13107685973944722,
+          "maximum": 0.29315475154701626
+        },
+        "radial_quantile_difference": {
+          "n": 132,
+          "median": 9.73280223178774e-05,
+          "p95": 0.0008384466714865033,
+          "p99": 0.0023188566694857596,
+          "maximum": 0.004061571427233179
+        }
+      },
+      "outside": {
+        "common_crossings_m": {
+          "n": 7264,
+          "median": 0.01931986030550676,
+          "p95": 0.5264157735118514,
+          "p99": 0.8320496059132626,
+          "maximum": 0.9457100588320235
+        },
+        "status_disagreements": 1,
+        "complete_both": 13,
+        "complete_crossings_m": {
+          "n": 6656,
+          "median": 0.018924694352209018,
+          "p95": 0.46991748402320993,
+          "p99": 0.8469151950832519,
+          "maximum": 0.9457100588320235
+        },
+        "radial_quantile_difference": {
+          "n": 39,
+          "median": 0.0005215426979954252,
+          "p95": 0.014565085824994634,
+          "p99": 0.018784403059974707,
+          "maximum": 0.019069084805977354
+        }
+      }
+    }
+  },
+  "walltime_s": 52.56089210510254
+}

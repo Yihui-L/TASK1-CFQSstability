@@ -1,0 +1,208 @@
+{
+  "case": "b06",
+  "n_plasma": 97,
+  "n_total": 163,
+  "n_ext": 66,
+  "wall_rho": 1.6875,
+  "mode": "full",
+  "source_sha256": "0c662c1ac405a84a45d4b9c0c0a2eac2ea3f2f0050c854164b5c3b6d800c3f69",
+  "adjusted_sha256": "7dd106692dfa2fc0007abf38452898fdef66f6122fe711170b9bd4e348e2d311",
+  "checkpoint_sha256": "df12bfd4cad0f12b0ac28c866b15f2957ef6312182300596d1ca8900c0d7cf84",
+  "reference_wout_sha256": "4e006e6a215d4bec60afc9248d5e062179fd8484088b95c7504466aedd6903e8",
+  "coefficient_count": 61,
+  "nfp": 2,
+  "nonzero_m_factor": 0.98,
+  "wall_error_m": 2.193901753182638e-07,
+  "lcfs_error_m": 6.661338147750939e-16,
+  "axis_error_m": 4.440892098500626e-16,
+  "error_definition": "Maximum sampled same-angle Euclidean distance in R,Z on 512 poloidal by 384 toroidal points per period.",
+  "min_gap_m": 0.03540446969325761,
+  "original_lcfs_gap_m": 0.036223991553257395,
+  "min_coil_gap_m": 0.005837555,
+  "coil_gap_source": "Independent filament check for the shared adjusted vessel. Excludes conductor thickness.",
+  "volumes_m3": {
+    "original": 3.0586506851162802,
+    "adjusted": 2.935634407311506,
+    "grid_wall": 2.9356325329050748,
+    "reference_lcfs": 1.0364000049467021
+  },
+  "jacobian": {
+    "native": {
+      "angular_samples_full_u_per_period": [
+        48,
+        40
+      ],
+      "intervals": 162,
+      "min_m3": -0.43350877934037707,
+      "max_m3": -0.0002510563840819037,
+      "outer_max_m3": -0.001954859030333045,
+      "max_location": {
+        "rho": 0.005208333333333333,
+        "u_deg": 0.0,
+        "phi_deg": 90.0
+      },
+      "negative_everywhere_sampled": true,
+      "volume_sum_m3": 2.935632051650922,
+      "plasma_volume_sum_m3": 1.0364005351971868
+    },
+    "dense": {
+      "angular_samples_full_u_per_period": [
+        192,
+        160
+      ],
+      "intervals": 162,
+      "min_m3": -0.4347378160676639,
+      "max_m3": -0.0002510496739620432,
+      "outer_max_m3": -0.00195485903033306,
+      "max_location": {
+        "rho": 0.005208333333333333,
+        "u_deg": 121.875,
+        "phi_deg": 91.125
+      },
+      "negative_everywhere_sampled": true,
+      "volume_sum_m3": 2.9356320516509222,
+      "plasma_volume_sum_m3": 1.0364005351971868
+    }
+  },
+  "lcfs_gap_checks": {
+    "original": {
+      "coarse": {
+        "gap_m": 0.036223991553257395,
+        "start_grid": [
+          120,
+          144
+        ],
+        "starts": 171,
+        "repeat_count_within_1um": 34,
+        "closest_xyz_m": [
+          [
+            1.1449282585532576,
+            -2.7733682846219096e-12,
+            4.798346161548767e-13
+          ],
+          [
+            1.1087042670000002,
+            -2.866812444426577e-12,
+            4.780437260189349e-13
+          ]
+        ],
+        "angles_u_phi_deg": [
+          [
+            179.99999999979147,
+            359.99999999986125
+          ],
+          [
+            179.99999999984814,
+            359.99999999985187
+          ]
+        ],
+        "sampled_gap_m": 0.03622399155325806,
+        "max_gradient": 3.3139345632334255e-13
+      },
+      "fine": {
+        "gap_m": 0.036223991553257395,
+        "start_grid": [
+          240,
+          288
+        ],
+        "starts": 171,
+        "repeat_count_within_1um": 28,
+        "closest_xyz_m": [
+          [
+            1.1449282585532576,
+            -3.2723491791843085e-15,
+            -7.942797777495923e-14
+          ],
+          [
+            1.1087042670000002,
+            -1.2562814301353586e-15,
+            -7.284889163601714e-14
+          ]
+        ],
+        "angles_u_phi_deg": [
+          [
+            180.0000000000099,
+            359.99999999999983
+          ],
+          [
+            180.00000000000853,
+            359.99999999999994
+          ]
+        ],
+        "sampled_gap_m": 0.03622399155325806,
+        "max_gradient": 7.594430793474545e-16
+      },
+      "case_axis_inside_sections": 120
+    },
+    "adjusted": {
+      "coarse": {
+        "gap_m": 0.03540446969325761,
+        "start_grid": [
+          120,
+          144
+        ],
+        "starts": 164,
+        "repeat_count_within_1um": 29,
+        "closest_xyz_m": [
+          [
+            1.1449282585532576,
+            8.619985716804203e-12,
+            1.0753961606359698e-11
+          ],
+          [
+            1.10952378886,
+            6.835830172533481e-12,
+            1.4698133582723306e-11
+          ]
+        ],
+        "angles_u_phi_deg": [
+          [
+            179.99999999909605,
+            4.31384705734672e-10
+          ],
+          [
+            179.99999999846568,
+            3.5299763112561777e-10
+          ]
+        ],
+        "sampled_gap_m": 0.03540446969325761,
+        "max_gradient": 2.6699779078143606e-12
+      },
+      "fine": {
+        "gap_m": 0.03540446969325761,
+        "start_grid": [
+          240,
+          288
+        ],
+        "starts": 170,
+        "repeat_count_within_1um": 26,
+        "closest_xyz_m": [
+          [
+            1.1449282585532576,
+            -8.740905757946316e-13,
+            1.9941837492814313e-12
+          ],
+          [
+            1.10952378886,
+            -8.260831165243734e-13,
+            1.817941787370299e-12
+          ]
+        ],
+        "angles_u_phi_deg": [
+          [
+            179.9999999997007,
+            359.99999999995623
+          ],
+          [
+            179.99999999975392,
+            359.99999999995737
+          ]
+        ],
+        "sampled_gap_m": 0.03540446969325761,
+        "max_gradient": 4.6902374710951364e-14
+      },
+      "case_axis_inside_sections": 120
+    }
+  },
+  "gap_method": "Independent angles on both surfaces. Coarse and fine point clouds followed by multistart Cartesian 3D distance minimization. Finite numerical check."
+}

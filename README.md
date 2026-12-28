@@ -15,6 +15,7 @@
 | [Case1 · 优化方法二：剖面调整](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E4%BC%98%E5%8C%96%E6%96%B9%E6%B3%95%E4%BA%8C%EF%BC%9A%E5%89%96%E9%9D%A2%E8%B0%83%E6%95%B4/) | 1.4% 比压下同时调整温度与密度，两条剖面的边轴比各固定为 0.01 |
 | [Case1 · 优化结果二：磁岛分析](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E4%BC%98%E5%8C%96%E7%BB%93%E6%9E%9C%E4%BA%8C%EF%BC%9A%E7%A3%81%E5%B2%9B%E5%88%86%E6%9E%90/) | 方法二的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
 | [Case2 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
+| [Case2 · 参考平衡 SIESTA](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/) | [0.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b02/)、[0.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b04/)、[0.6%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b06/)、[0.8%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b08/)、[1.0%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b10/)、[1.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b12/)、[1.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b14/) 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
@@ -23,6 +24,8 @@ Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐
 两组磁岛分析各自使用对应的优化平衡与线圈电流。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
 
 Case2 的归一化温度和密度均为 1 − 0.99ρ⁴。按名义比压从低到高排列，芯部密度由 0.756 × 10¹⁹ m⁻³ 逐点升至 2.879 × 10¹⁹ m⁻³。芯部温度由 0.537 keV 逐点升至 0.973 keV。气球模仅在参考平衡求解后评估。
+
+Case2 七个工作点沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 七组计算均在达到力平衡容差前用完了迭代步数，终态截面用于分析当前磁场。
 
 [数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点和优化方案分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 
