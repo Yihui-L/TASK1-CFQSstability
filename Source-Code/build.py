@@ -26,7 +26,8 @@ TITLES.update({path:path.split('/')[-1] for path in METHODS})
 COLS=['#2473a5','#7457a4','#148176','#bc4544','#c26a08','#69513c','#b03483']
 bms=['%.1f%%'%(k/10) for k in range(2,15,2)]
 points=available_cases(ROOT/I,bms)
-point_labels='、'.join(points.values())
+point_labels=(f'{bms[0]} 至 {bms[-1]} 的七个工作点' if len(points)==len(bms)
+              else '、'.join(points.values()))
 def read(path):
     return json.loads((ROOT/path).read_text(encoding='utf8'))
 def put(path,content):
@@ -160,7 +161,7 @@ def home():
     buttons=''.join(f'<button type="button" data-beta="{v}" data-image="{D}/section-b{2*i+2:02d}.png" data-reading="{line(i)}" aria-pressed="{str(i==6).lower()}">{v}</button>' for i,v in enumerate(bms))
     return (para('在固定 CFQS 线圈位置的条件下，研究温度与密度剖面、自举电流和磁面几何对低比压平衡的影响。以真空场为起点，对自由边界平衡进行校准，并在相同的数值精度下比较不同工作点。')
       +'<div class="index-grid"><div class="index-text"><h2 class="rule">数据准备</h2>'
-      +directory(prep_rows())+'<h2 class="rule">Case1</h2>'+directory([(D,'从 0.2% 到 1.4%，七个工作点的密度与温度均逐点升高。比较碰撞率、有理面位置、自由边界残差和局部稳定性。'),(I,point_labels+' 自由边界计算。查看力平衡、压强、电流与终态庞加莱截面。')])
+      +directory(prep_rows())+'<h2 class="rule">Case1</h2>'+directory([(D,'从 0.2% 到 1.4%，七个工作点的密度与温度均逐点升高。比较碰撞率、有理面位置、自由边界残差和局部稳定性。'),(I,'查看 '+point_labels+' 的自由边界计算、力平衡、压强、电流和终态庞加莱截面。')])
       +sub('1.4% 比压下的气球模优化')+directory(METHODS.items())
       +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
       +figure('section-b14','磁面截面 · ⟨β⟩ = 1.4%','Case1 两个环向位置的有限比压与真空磁面',D,True)

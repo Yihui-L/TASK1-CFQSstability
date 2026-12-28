@@ -1,0 +1,394 @@
+{
+  "case": "CFQS case 1, 1.0% beta reference",
+  "reference": {
+    "sha256": "f7ed7ff6bc64c579eeae6140f2efc9f566b2cef33fa342bab8bf426266289ff3",
+    "beta_nominal_percent": 1.0,
+    "p_axis_Pa": 10187.703329951848,
+    "p_edge_Pa": 1.0187703329951487,
+    "Iphi_lcfs_A": -35805.53485405253,
+    "Jphi_axis_Am2": -27696.180287697112,
+    "Jphi_edge_Am2": 9249.995848576707,
+    "DESC_surface_Krms_Am": 1704.098542510835,
+    "dA_identity_max_A": 5.820766091346741e-11,
+    "beta_DESC_percent": 0.9999894491485146,
+    "volume_DESC_m3": 1.0364105502345482
+  },
+  "initial": {
+    "nrad": 164,
+    "plasma_nrad": 97,
+    "mpol": 14,
+    "ntor": 12,
+    "nfp": 2,
+    "iteration": 1,
+    "reason": "iteration_limit",
+    "fsq": 3.8372743736711904e-05,
+    "p_min": 1.0187703329950517,
+    "p_max": 10186.609006538545,
+    "curtor": -35787.53979102512,
+    "Iphi_lcfs_A_lininterp": -35787.53979102935,
+    "domains": {
+      "inner": {
+        "volume_m3": 1.036411582681401,
+        "pressure_integral_J": 3633.8888743675334,
+        "B2_integral_T2m3": 0.9131635185795598,
+        "beta_percent": 1.000144956244665,
+        "beta_geometry_percent": 1.000141877158128,
+        "B2_geometry_difference_rel": 3.0786497469126317e-06,
+        "p_min_Pa": 5.253404213832256,
+        "p_max_Pa": 10186.609006538547
+      },
+      "outer": {
+        "volume_m3": 1.8992209993212004,
+        "pressure_integral_J": 1.9348700099098382,
+        "B2_integral_T2m3": 1.4300212092990403,
+        "beta_percent": 0.0003400550072548095,
+        "beta_geometry_percent": 0.00034005657997931266,
+        "B2_geometry_difference_rel": -4.624890667326298e-06,
+        "p_min_Pa": 1.0187703329950808,
+        "p_max_Pa": 1.0187703329951554
+      },
+      "all": {
+        "volume_m3": 2.935632582002601,
+        "pressure_integral_J": 3635.8237443774433,
+        "B2_integral_T2m3": 2.3431847278785995,
+        "beta_percent": 0.38997444902006206,
+        "beta_geometry_percent": 0.38997508184848,
+        "B2_geometry_difference_rel": -1.622740650519816e-06,
+        "p_min_Pa": 1.0187703329950808,
+        "p_max_Pa": 10186.609006538547
+      }
+    },
+    "pressure_check": {
+      "1x": {
+        "min_Pa": 1.0187703329950886,
+        "max_Pa": 10186.609006538545,
+        "negative_samples": 0,
+        "sample_count": 163000,
+        "angular_shape": [
+          25,
+          40
+        ],
+        "min_location": {
+          "rho": 1.6614583333333333,
+          "theta_deg": 97.49999999999999,
+          "phi_deg": 175.5
+        },
+        "radial_sampling": "native half mesh"
+      },
+      "8x": {
+        "min_Pa": 1.018770332995083,
+        "max_Pa": 10186.609006538547,
+        "negative_samples": 0,
+        "sample_count": 10066880,
+        "angular_shape": [
+          193,
+          320
+        ],
+        "min_location": {
+          "rho": 1.6614583333333333,
+          "theta_deg": 96.5625,
+          "phi_deg": 173.8125
+        },
+        "radial_sampling": "native half mesh"
+      }
+    },
+    "absolute_J_rms_outside_Am2": 1.2161938324885394e-05,
+    "signed_current_strict_exterior_A": 4.4895255035980265e-09,
+    "p_sigma_peak_Pa": 1.5007737593831373e-11,
+    "p_sigma_peak_rho": 0.078125,
+    "peak_J_axis_sampled_Am2": 227481.49768509538
+  },
+  "resist": {
+    "nrad": 164,
+    "plasma_nrad": 97,
+    "mpol": 14,
+    "ntor": 12,
+    "nfp": 2,
+    "iteration": 6,
+    "reason": "iteration_limit",
+    "fsq": 2.1443537756096805e-05,
+    "p_min": 0.11022323244348721,
+    "p_max": 10203.170298766694,
+    "curtor": -35756.6082971485,
+    "Iphi_lcfs_A_lininterp": -35761.13654130557,
+    "domains": {
+      "inner": {
+        "volume_m3": 1.036411582681401,
+        "pressure_integral_J": 3633.046332236937,
+        "B2_integral_T2m3": 0.9131678166497511,
+        "beta_percent": 0.9999083593971744,
+        "beta_geometry_percent": 0.9999052812182662,
+        "B2_geometry_difference_rel": 3.0784704971864585e-06,
+        "p_min_Pa": 1.8279467245232892,
+        "p_max_Pa": 10203.173696687534
+      },
+      "outer": {
+        "volume_m3": 1.8992209993212004,
+        "pressure_integral_J": 1.9422751887451382,
+        "B2_integral_T2m3": 1.4300165031169731,
+        "beta_percent": 0.00034135759697382094,
+        "beta_geometry_percent": 0.0003413591756462434,
+        "B2_geometry_difference_rel": -4.624666729569071e-06,
+        "p_min_Pa": 0.09986153147440488,
+        "p_max_Pa": 5.327134442985919
+      },
+      "all": {
+        "volume_m3": 2.935632582002601,
+        "pressure_integral_J": 3634.988607425682,
+        "B2_integral_T2m3": 2.343184319766724,
+        "beta_percent": 0.3898849410568948,
+        "beta_geometry_percent": 0.3898855737083026,
+        "B2_geometry_difference_rel": -1.622659186351072e-06,
+        "p_min_Pa": 0.09986153147440488,
+        "p_max_Pa": 10203.173696687534
+      }
+    },
+    "pressure_check": {
+      "1x": {
+        "min_Pa": 0.11022323244349104,
+        "max_Pa": 10203.170298766683,
+        "negative_samples": 0,
+        "sample_count": 163000,
+        "angular_shape": [
+          25,
+          40
+        ],
+        "min_location": {
+          "rho": 1.0052083333333333,
+          "theta_deg": 165.0,
+          "phi_deg": 18.0
+        },
+        "radial_sampling": "native half mesh"
+      },
+      "8x": {
+        "min_Pa": 0.09818181585242665,
+        "max_Pa": 10203.198656206081,
+        "negative_samples": 0,
+        "sample_count": 10066880,
+        "angular_shape": [
+          193,
+          320
+        ],
+        "min_location": {
+          "rho": 1.0052083333333333,
+          "theta_deg": 165.9375,
+          "phi_deg": 20.8125
+        },
+        "radial_sampling": "native half mesh"
+      }
+    },
+    "absolute_J_rms_outside_Am2": 2840.1679250703964,
+    "signed_current_strict_exterior_A": 6.601027438219316,
+    "p_sigma_peak_Pa": 96.64236824780902,
+    "p_sigma_peak_rho": 0.6927083333333333,
+    "peak_J_axis_sampled_Am2": 596965.5369036802
+  },
+  "initial_to_resist": {
+    "pressure": {
+      "shell_diff_rms": 1.830646247421218,
+      "shell_diff_L2rel": 0.0003937741135389131,
+      "initial_vs_DESC_shell_L2rel": 0.00011481739638986781,
+      "final_vs_DESC_shell_L2rel": 0.00038904012521031965
+    },
+    "Jphi": {
+      "shell_diff_rms": 1992.8875667807815,
+      "shell_diff_L2rel": 0.008383156689374843,
+      "initial_vs_DESC_shell_L2rel": 0.0029232259616270833,
+      "final_vs_DESC_shell_L2rel": 0.007922485907911387
+    },
+    "checks": {
+      "angular_shape_u_v": [
+        112,
+        96
+      ],
+      "sign_jacobian": -1.0,
+      "shell_area_geometric_vs_discrete_max_rel": 0.0017810276303000805,
+      "shell_Jphi_geometric_vs_discrete_inner_max_Am2": 116.43800261411161,
+      "coarse_fine_shell_Jphi_max_Am2": [
+        2.9103830456733704e-10,
+        3.4924596548080444e-10
+      ],
+      "coarse_fine_pressure_max_Pa": [
+        7.275957614183426e-12,
+        1.2732925824820995e-11
+      ],
+      "Ampere_spectral_vs_integrated_max_A": [
+        9.063578842811082e-10,
+        8.465690370940138e-10
+      ],
+      "last_loop_minus_curtor_A": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "final": {
+    "nrad": 164,
+    "plasma_nrad": 97,
+    "mpol": 14,
+    "ntor": 12,
+    "nfp": 2,
+    "iteration": 14,
+    "reason": "iteration_limit",
+    "fsq": 2.119861849667268e-05,
+    "p_min": 0.11022323244348721,
+    "p_max": 10203.198760410922,
+    "curtor": -35756.608109098976,
+    "Iphi_lcfs_A_lininterp": -35761.13473068329,
+    "domains": {
+      "inner": {
+        "volume_m3": 1.036411582681401,
+        "pressure_integral_J": 3633.046455457611,
+        "B2_integral_T2m3": 0.9131678160360475,
+        "beta_percent": 0.9999083939826909,
+        "beta_geometry_percent": 0.9999053158061868,
+        "B2_geometry_difference_rel": 3.0784679865281106e-06,
+        "p_min_Pa": 1.827946337046938,
+        "p_max_Pa": 10203.197605200703
+      },
+      "outer": {
+        "volume_m3": 1.8992209993212004,
+        "pressure_integral_J": 1.9422751885923937,
+        "B2_integral_T2m3": 1.4300165031169785,
+        "beta_percent": 0.0003413575969469746,
+        "beta_geometry_percent": 0.00034135917561940114,
+        "B2_geometry_difference_rel": -4.624666742003569e-06,
+        "p_min_Pa": 0.09986153147440488,
+        "p_max_Pa": 5.327134442985919
+      },
+      "all": {
+        "volume_m3": 2.935632582002601,
+        "pressure_integral_J": 3634.9887306462037,
+        "B2_integral_T2m3": 2.3431843191530257,
+        "beta_percent": 0.3898849543755084,
+        "beta_geometry_percent": 0.3898855870273229,
+        "B2_geometry_difference_rel": -1.6226601740054747e-06,
+        "p_min_Pa": 0.09986153147440488,
+        "p_max_Pa": 10203.197605200703
+      }
+    },
+    "pressure_check": {
+      "1x": {
+        "min_Pa": 0.11022323244349104,
+        "max_Pa": 10203.198760410913,
+        "negative_samples": 0,
+        "sample_count": 163000,
+        "angular_shape": [
+          25,
+          40
+        ],
+        "min_location": {
+          "rho": 1.0052083333333333,
+          "theta_deg": 165.0,
+          "phi_deg": 18.0
+        },
+        "radial_sampling": "native half mesh"
+      },
+      "8x": {
+        "min_Pa": 0.09818181585242665,
+        "max_Pa": 10203.225260618372,
+        "negative_samples": 0,
+        "sample_count": 10066880,
+        "angular_shape": [
+          193,
+          320
+        ],
+        "min_location": {
+          "rho": 1.0052083333333333,
+          "theta_deg": 165.9375,
+          "phi_deg": 20.8125
+        },
+        "radial_sampling": "native half mesh"
+      }
+    },
+    "absolute_J_rms_outside_Am2": 2840.1861444315527,
+    "signed_current_strict_exterior_A": 6.601215487738796,
+    "p_sigma_peak_Pa": 96.64461253174622,
+    "p_sigma_peak_rho": 0.6927083333333333,
+    "peak_J_axis_sampled_Am2": 596990.9180805808
+  },
+  "initial_to_final": {
+    "pressure": {
+      "shell_diff_rms": 1.830597446922878,
+      "shell_diff_L2rel": 0.00039376361649558694,
+      "initial_vs_DESC_shell_L2rel": 0.00011481739638986781,
+      "final_vs_DESC_shell_L2rel": 0.00038901008932200055
+    },
+    "Jphi": {
+      "shell_diff_rms": 1993.434378298364,
+      "shell_diff_L2rel": 0.008385456872640503,
+      "initial_vs_DESC_shell_L2rel": 0.0029232259616270833,
+      "final_vs_DESC_shell_L2rel": 0.007909966733936985
+    },
+    "checks": {
+      "angular_shape_u_v": [
+        112,
+        96
+      ],
+      "sign_jacobian": -1.0,
+      "shell_area_geometric_vs_discrete_max_rel": 0.0017810276303000805,
+      "shell_Jphi_geometric_vs_discrete_inner_max_Am2": 116.43800261411161,
+      "coarse_fine_shell_Jphi_max_Am2": [
+        2.9103830456733704e-10,
+        4.0745362639427185e-10
+      ],
+      "coarse_fine_pressure_max_Pa": [
+        7.275957614183426e-12,
+        9.094947017729282e-12
+      ],
+      "Ampere_spectral_vs_integrated_max_A": [
+        9.063578842811082e-10,
+        7.979359395449137e-10
+      ],
+      "last_loop_minus_curtor_A": [
+        0.0,
+        -7.275957614183426e-12
+      ]
+    },
+    "volume_relative_L2": {
+      "all": {
+        "Bvec": 0.0001610152329383203,
+        "p": 0.012085649211537,
+        "Jvec": 0.05146480737646962,
+        "Jphi": 0.05068364739668451
+      },
+      "inner": {
+        "Bvec": 0.00022524658330831494,
+        "p": 0.012085606962582042,
+        "Jvec": 0.04912178439451674,
+        "Jphi": 0.04839800702117829
+      },
+      "bulk": {
+        "Bvec": 0.0002262520795320143,
+        "p": 0.013157347816445484,
+        "Jvec": 0.0310204750137795,
+        "Jphi": 0.02993315326991547
+      },
+      "near_axis": {
+        "Bvec": 0.00017547216975401846,
+        "p": 0.0004689671521266778,
+        "Jvec": 0.369022929189985,
+        "Jphi": 0.36883083998173444
+      },
+      "edge": {
+        "Bvec": 0.00023079541693378576,
+        "p": 0.11491035437151789,
+        "Jvec": 0.20163427691630506,
+        "Jphi": 0.20432365895771168
+      },
+      "outer": {
+        "Bvec": 0.00010041352011687772,
+        "p": 0.10840093397589183,
+        "Jvec": 233530714.31232992,
+        "Jphi": 542723958.5750713
+      }
+    }
+  },
+  "sampling": {
+    "grid": "The input LCFS is at rho=1. The last SIESTA layer is at rho=1.69791667. The Fourier vessel is the common 98 percent version. A coincident grid boundary and vessel are shown as a single outline. Data stop at the computational wall.",
+    "pressure": "Half nodes. Means and standard deviations use the absolute Jacobian. Derivatives use separate stencils on each side of the LCFS. CSV pressure extrema use 64 by 48 angles. The 8x checks use denser sampling on the same radial nodes.",
+    "current": "The toroidal current density uses area weights. Other means use volume weights. Enclosed current follows Ampere loops at half nodes. Parallel current uses the centered average of neighboring physical magnetic vectors. The separate DESC surface current is excluded.",
+    "domain": "The initial-to-final 3D comparison uses volume weights and the initial norm. Full-node interior currents exclude the axis, LCFS and wall nodes. Pressure and magnetic field use half nodes.",
+    "reference": "DESC fields on the original equilibrium in cylindrical components. DESC theta is the negative of the SIESTA grid angle. The separate sheet potential is excluded from the SIESTA input."
+  }
+}
