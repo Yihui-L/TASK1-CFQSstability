@@ -2,6 +2,7 @@
 import sys
 sys.dont_write_bytecode=True
 from siesta import ReferenceScan, render_siesta
+from transition import render_transition
 from pathlib import Path
 from html import escape as esc, unescape
 from urllib.parse import quote
@@ -23,6 +24,7 @@ METHODS={
     O2:'在方法一的基础上放开密度和温度剖面，两者的边缘值均保持为各自轴值的 1%。',
 }
 ISLANDS={O1:'Case1/优化结果一：磁岛分析',O2:'Case1/优化结果二：磁岛分析'}
+TRANSITION=ISLANDS[O2]+'/分析一：优化路径过渡'
 OPTIMIZATIONS={
     O1:METHODS[O1],ISLANDS[O1]:'以单纯形变后的 DESC 平衡为输入，检查终态庞加莱截面、有理面和周期轨道。',
     O2:METHODS[O2],ISLANDS[O2]:'以剖面调整后的 DESC 平衡为输入，检查终态磁场、力平衡和周期轨道的数值敏感性。',
@@ -30,6 +32,7 @@ OPTIMIZATIONS={
 NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS],'Case2':[D2,I2],**{'Case'+str(i):[] for i in range(3,7)}}
 TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA'}
 TITLES.update({path:path.split('/')[-1] for path in OPTIMIZATIONS})
+TITLES[TRANSITION]=TRANSITION.rsplit('/',1)[-1]
 COLS=['#2473a5','#7457a4','#148176','#bc4544','#c26a08','#69513c','#b03483']
 bms=['%.1f%%'%(k/10) for k in range(2,15,2)]
 def read(path):
@@ -120,10 +123,14 @@ def link(path,label=None,frag=''):
     return f'<a href="{prefix}{path}/index.html{frag}">{title}</a>'
 def nav():
     def item(path):
-        mark=' aria-current="page"' if here==path or (path in SIESTA_ROOTS and here.startswith(path+'/')) else ''
+        nested=here!=TRANSITION and path in SIESTA_ROOTS and here.startswith(path+'/')
+        mark=' aria-current="page"' if here==path or nested else ''
         return f'<a{mark} href="{prefix}{path}/index.html">{path.split("/")[-1]}</a>'
+    def branch(path):
+        children=('<ul class="book-subtoc"><li>'+item(TRANSITION)+'</li></ul>' if path==ISLANDS[O2] else '')
+        return '<li>'+item(path)+children+'</li>'
     def section(group,children):
-        items='<ul>'+''.join('<li>'+item(c)+'</li>' for c in children)+'</ul>' if children else ''
+        items='<ul>'+''.join(branch(c) for c in children)+'</ul>' if children else ''
         return '<section><h2>'+item(group)+'</h2>'+items+'</section>'
     return ''.join(section(g,c) for g,c in NAV.items())
 def h(k,t):return f'<h2 id="{k}">{t}</h2>'
@@ -645,8 +652,11 @@ def render(path,title,body,extra='',reserve=False):
     prefix='../'*len(path.split('/')) if path else ''
     search=path=='Source-Code'
     html=body()
+    if path==ISLANDS[O2]:
+        html='<p class="transition-entry">'+link(TRANSITION)+'</p>'+html
     if not search and not reserve and path not in ('',PREP,'Case1','Case2'):
         search_title='Case2 · '+title if path.startswith('Case2/') else title
+        if path==TRANSITION:search_title='Case1 · '+TITLES[ISLANDS[O2]]+' · '+title
         for start,group in enumerate(re.split(r'<h2 id="',html)):
             if not start:
                 anchor='';label=search_title
@@ -704,6 +714,8 @@ for key,fn,nxt in [(S,shape,P),(P,precision,B),(B,calibration,V),(V,vacuum,D),(D
     render(key,TITLES[key],fn,link(nxt,'下一节 · '+TITLES[nxt]+' →') if nxt else link(P,'查看计算精度'))
 render('Case1','Case1',case1)
 render_siesta(sys.modules[__name__],siesta1)
+render(TRANSITION,TITLES[TRANSITION],lambda:render_transition(sys.modules[__name__]),
+       '<a href="../index.html">返回'+TITLES[ISLANDS[O2]]+'</a>')
 for path,section in ISLANDS.items():
     prefix='../../'
     render(path,TITLES[path],optimization,link(section,'下一节 · '+TITLES[section]+' →'))
@@ -734,6 +746,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [Case1 · {TITLES[ISLANDS[O1]]}]({url(ISLANDS[O1])}) | 方法一的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
 | [Case1 · {TITLES[O2]}]({url(O2)}) | 1.4% 比压下同时调整温度与密度，两条剖面的边轴比各固定为 0.01 |
 | [Case1 · {TITLES[ISLANDS[O2]]}]({url(ISLANDS[O2])}) | 方法二的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
+| [Case1 · {TITLES[TRANSITION]}]({url(TRANSITION)}) | 比较 1.4% 参考平衡与方法二优化结果之间的过渡平衡 |
 | [Case2 · 参考平衡 DESC]({url(D2)}) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
 | [Case2 · 参考平衡 SIESTA]({url(I2)}) | {siesta_links(siesta2)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 
