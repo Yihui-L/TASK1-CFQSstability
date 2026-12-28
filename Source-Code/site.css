@@ -49,7 +49,7 @@ button{font:inherit;cursor:pointer}
 .switcher button[aria-pressed=true]{background:#205579;color:white;border-color:#205579}
 .switcher button:hover{outline:1px solid #2980b9}
 .small{font-size:.9rem;color:#595f64}
-.book-pane .selected-values{margin-top:.54rem;font-size:.91rem;font-variant-numeric:tabular-nums}
+.book-pane .selected-values{white-space:pre-line;margin-top:.54rem;font-size:.91rem;font-variant-numeric:tabular-nums}
 .six{border-inline-start:4px solid var(--tag)!important;padding-left:.45rem}
 #viewer{color:#fff;background:#192734;padding:0;border:0;width:96vw;max-width:1650px;max-height:95vh;max-height:95dvh;margin:auto}
 #viewer::backdrop{background:#091324c9}

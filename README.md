@@ -8,9 +8,11 @@
 | [DESC 数值精度](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/DESC%E6%95%B0%E5%80%BC%E7%B2%BE%E5%BA%A6/) | 平衡、面电流、四项残差和后处理的统一设置 |
 | [自由边界指标校准](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/%E8%87%AA%E7%94%B1%E8%BE%B9%E7%95%8C%E6%8C%87%E6%A0%87%E6%A0%A1%E5%87%86/) | 同一 LCFS 上 CFQS 与 NCSX 的 VMEC、DESC 对照 |
 | [CFQS 真空场优化](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/CFQS%E7%9C%9F%E7%A9%BA%E5%9C%BA%E4%BC%98%E5%8C%96/) | 有效波纹度、QA 误差、磁井和 Boozer 场强的变化 |
-| [Case1 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | 名义体平均比压 0.2% 至 1.4% 的七点表格、磁面与径向剖面 |
+| [Case1 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | 七个工作点的温密变化、有理面筛查、平衡参数、磁面与径向剖面 |
 
-各工作点独立求解。旋转变换穿越位置不能用来直接确定磁岛宽度。气球模图仅显示 Mercier 判据为正的采样面。
+Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个工作点在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
+
+气球模统计仅计入 Mercier 判据为正的采样面。在 1.4% 平衡的 37 个有效面中，10 个磁面的局部理想气球模本征值为正。
 
 [数据准备](数据准备/) 与 [Case1](Case1/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case1 的 SIESTA 栏目与 Case2 至 Case6 预留。仓库提供网页所用图表，未附求解器与原始平衡文件。
 
