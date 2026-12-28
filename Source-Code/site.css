@@ -125,3 +125,12 @@ button{font:inherit;cursor:pointer}
  .book-rail .book-toc li a{font-size:.8rem}
  .book-rail .book-brand small{font-size:.73rem}
 }
+
+.case-pages{display:flex;flex-wrap:wrap;gap:.25rem 1rem}
+.case-pages a{white-space:nowrap}
+.book-pane .chapter .case-points .table-scroll table:not(.data-matrix){min-width:0;width:100%}
+.book-pane .chapter .case-points tr>th:first-child{width:8.1rem;white-space:nowrap}
+@media(max-width:525px){
+ .book-pane .chapter .case-points tr>th:first-child{width:6.7rem}
+ .case-pages{gap:.45rem .9rem}
+}

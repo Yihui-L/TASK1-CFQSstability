@@ -1,4 +1,7 @@
 """Build the CFQS reference site from the checked display tables and figures. Python 3.9+."""
+import sys
+sys.dont_write_bytecode=True
+from siesta import render_siesta
 from pathlib import Path
 from html import escape as esc, unescape
 from urllib.parse import quote
@@ -48,7 +51,7 @@ def link(path,label=None,frag=''):
     return f'<a href="{prefix}{path}/index.html{frag}">{title}</a>'
 def nav():
     def item(path):
-        mark=' aria-current="page"' if here==path else ''
+        mark=' aria-current="page"' if here==path or (path==I and here.startswith(I+'/')) else ''
         return f'<a{mark} href="{prefix}{path}/index.html">{path.split("/")[-1]}</a>'
     def section(group,children):
         items='<ul>'+''.join('<li>'+item(c)+'</li>' for c in children)+'</ul>' if children else ''
@@ -113,7 +116,7 @@ def home():
     buttons=''.join(f'<button type="button" data-beta="{v}" data-image="{D}/section-b{2*i+2:02d}.png" data-reading="{line(i)}" aria-pressed="{str(i==6).lower()}">{v}</button>' for i,v in enumerate(bms))
     return (para('在固定 CFQS 线圈位置的条件下，研究温度与密度剖面、自举电流和磁面几何对低比压平衡的影响。以真空场为起点，对自由边界平衡进行校准，并在相同的数值精度下比较不同工作点。')
       +'<div class="index-grid"><div class="index-text"><h2 class="rule">数据准备</h2>'
-      +directory(prep_rows())+'<h2 class="rule">Case1</h2>'+directory([(D,'从 0.2% 到 1.4%，七个工作点的密度与温度均逐点升高。比较碰撞率、有理面位置、自由边界残差和局部稳定性。')])
+      +directory(prep_rows())+'<h2 class="rule">Case1</h2>'+directory([(D,'从 0.2% 到 1.4%，七个工作点的密度与温度均逐点升高。比较碰撞率、有理面位置、自由边界残差和局部稳定性。'),(I,'0.2% 自由边界重算。查看力平衡、压强、电流、磁力线截面与磁岛。')])
       +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
       +figure('section-b14','磁面截面 · ⟨β⟩ = 1.4%','Case1 两个环向位置的有限比压与真空磁面',D,True)
       +f'<p id="spotlight-values" class="selected-values" aria-live="polite">{line(6)}</p></aside></div>')
@@ -275,7 +278,7 @@ def case1():
        +para('七个工作点的芯部密度由 1.020 × 10¹⁹ 升至 3.669 × 10¹⁹ m⁻³，芯部温度由 0.632 升至 1.208 keV。选择名义体平均比压可直接查看对应的磁面截面。')
        +'<nav class="list-of-links" aria-label="截面位置">'+''.join(link(D,bm,f'#b{2*i+2:02d}') for i,bm in enumerate(bms))+'</nav>'
        +directory([(D,'查看温密变化、有理面筛查、平衡参数、线圈电流、残差与九项径向剖面。')])
-       +h('siesta','参考平衡 SIESTA')+para(link(I,'进入预留栏目')))
+       +h('siesta','参考平衡 SIESTA')+directory([(I,'按名义体平均比压选择工作点。0.2% 已完成自由边界重算、周期轨道识别与网格对照。')]))
 def desc():
     slots=[(1,'实际 ⟨β⟩ (%)','.5f'),(2,'R₀ (m)','.6f'),(3,'A = R₀/a','.6f'),(4,'G<sub>LCFS</sub> (T·m)','.7f'),(5,'磁轴平均 |B| (T)','.6f'),(6,'总环向磁通 Ψ (Wb)','.6f')]
     force=[(7,'体力 f<sub>V</sub> (10⁻³)','.4f'),(8,'LCFS 内侧 f<sub>b</sub> (10⁻³)','.4f')]
@@ -374,6 +377,8 @@ def render(path,title,body,extra='',reserve=False):
         crumb=f'<a href="{prefix}index.html">首页</a><span class="sep">/</span>'
         if '/' in path:
             crumb+=link(path.split('/')[0])+'<span class="sep">/</span>'
+        if path.startswith(I+'/'):
+            crumb+=link(I)+'<span class="sep">/</span>'
         crumb+=f'<span>{title}</span>'
     after=('<footer><a href="#top">返回页首 ↑</a>'+extra+'</footer>') if not reserve else ''
     script='<script defer src="search-index.js"></script>' if search else ''
@@ -407,7 +412,7 @@ for key,fn,nxt in [(S,shape,P),(P,precision,B),(B,calibration,V),(V,vacuum,D),(D
     prefix='../../'
     render(key,TITLES[key],fn,link(nxt,'下一节 · '+TITLES[nxt]+' →') if nxt else link(P,'查看计算精度'))
 render('Case1','Case1',case1)
-render(I,TITLES[I],empty,reserve=True)
+render_siesta(sys.modules[__name__])
 for j in range(2,7):render(f'Case{j}',f'Case{j}',empty,reserve=True)
 put('Source-Code/search-index.js','window.CFQS_INDEX = '+json.dumps(INDEX,ensure_ascii=False,indent=1)+';')
 render('Source-Code','全站搜索',find)
@@ -424,12 +429,13 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [自由边界指标校准]({url(B)}) | 同一 LCFS 上 CFQS 与 NCSX 的 VMEC、DESC 对照 |
 | [CFQS 真空场优化]({url(V)}) | 有效波纹度、QA 误差、磁井和 Boozer 场强的变化 |
 | [Case1 · 参考平衡 DESC]({url(D)}) | 七个工作点的温密变化、有理面筛查、平衡参数、磁面与径向剖面 |
+| [Case1 · 参考平衡 SIESTA]({url(I)}) | [0.2% 自由边界重算]({url(I+'/b02')})、收敛性、剖面、庞加莱截面和磁岛验证 |
 
-Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个工作点在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
+Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
 气球模统计仅计入 Mercier 判据为正的采样面。在 1.4% 平衡的 37 个有效面中，10 个磁面的局部理想气球模本征值为正。
 
-[数据准备](数据准备/) 与 [Case1](Case1/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case1 的 SIESTA 栏目与 Case2 至 Case6 预留。仓库提供网页所用图表，未附求解器与原始平衡文件。
+[数据准备](数据准备/) 与 [Case1](Case1/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case2 至 Case6 预留。SIESTA 按工作点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 
 [Source-Code](Source-Code/) 保存静态站点生成器、样式、搜索脚本和字体许可。GitHub Pages 从 main 分支根目录发布。在本目录用 Python 3.9 或更高版本执行 `python3 Source-Code/build.py` 重建页面，执行 `python3 -m http.server 8000` 后访问 [本地首页](http://localhost:8000/)。
 """)
