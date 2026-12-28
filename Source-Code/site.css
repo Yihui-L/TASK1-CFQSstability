@@ -31,6 +31,17 @@
 .gallery.surfaces{grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
 .gallery.one{grid-template-columns:minmax(0,1fr);max-width:760px;margin-inline:auto}
 .gallery.one.narrow{max-width:530px}
+/* Each SIESTA map already contains several panels and their shared scales. */
+.gallery.siesta-plots{grid-template-columns:minmax(0,1fr)}
+.gallery.siesta-plots.cuts{grid-template-columns:minmax(0,4fr) minmax(0,5fr);align-items:start}
+.siesta-plots.cuts figure:nth-child(n+3){grid-column:1/-1}
+.siesta-plots.cuts figure:nth-child(3){width:min(100%,46rem);justify-self:center}
+@media(max-width:1020px){
+ .gallery.siesta-plots.cuts{grid-template-columns:minmax(0,1fr);justify-items:center}
+ .siesta-plots.cuts figure{width:100%}
+ .siesta-plots.cuts figure:first-child{max-width:27rem}
+ .siesta-plots.cuts figure:nth-child(2){max-width:34rem}
+}
 figcaption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;margin:0 0 .46rem;gap:.2rem .65rem;color:#49315e;font-size:1rem;font-weight:700}
 figcaption a{font-size:.86rem;font-weight:400;white-space:nowrap}
 .book-document .magnify{display:block;cursor:zoom-in;width:100%;background:#fff;border:1px solid #dbe3e8}
@@ -60,6 +71,13 @@ button{font:inherit;cursor:pointer}
 #viewer .canvas{background:white;overflow:auto;max-height:calc(95vh - 6rem);max-height:calc(95dvh - 6rem)}
 #viewer .canvas img{margin:auto;display:block;max-width:100%;max-height:calc(95dvh - 6rem);width:auto;height:auto;cursor:zoom-in}
 #viewer .canvas.full img{max-width:none;max-height:none;cursor:zoom-out}
+#viewer .canvas.readable:not(.full) img{width:var(--reading-width);max-width:none;max-height:none}
+#viewer .canvas.readable{overscroll-behavior:contain}
+@media(max-width:768px){
+ #viewer:has(#reading-size:not([hidden])) .bar{gap:.34rem .55rem}
+ #viewer:has(#reading-size:not([hidden])) .bar strong{flex-basis:100%}
+ #viewer:has(#reading-size:not([hidden])) .canvas{max-height:calc(95dvh - 7.5rem)}
+}
 .find-head{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
 .find-head input{font:inherit;padding:.47rem .68rem;border:1px solid #94a8b5;border-radius:3px;flex:1;min-width:0}
 .find-head button{padding:.5rem .85rem;color:#fff;background:#205579;border:0;border-radius:3px}

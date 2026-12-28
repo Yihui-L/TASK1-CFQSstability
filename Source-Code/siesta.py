@@ -249,7 +249,7 @@ def render_case(g, base, beta, method=None):
         return plot(name,label) if has(name) else ''
     def gallery(rows,style=''):
         images = ''.join(opt(name, label) for name, label in rows)
-        return '<div class="gallery'+style+'">'+images+'</div>' if images else ''
+        return '<div class="gallery siesta-plots'+style+'">'+images+'</div>' if images else ''
     def duo(name,caption):
         return gallery([(name+'_'+s,caption+' · φ = '+phi+'°') for s,phi in [('000','0'),('090','90')]])
     def download(f,label):
@@ -592,7 +592,7 @@ def render_case(g, base, beta, method=None):
             locations += p(f'磁轴和 WOUT 第一个非轴全网格面（ρ = {first:.5f}）之间的共振位置对径向采样敏感。')
         locations += p('参考有理面提供追踪线索。终态是否存在磁岛，还需检查该磁场的返回点和周期轨道。')
         periodic = orbit_tables(roots)
-        scans = gallery([('section_'+str(i),'φ = '+f'{val:g}°') for i,val in enumerate(tr['phi_deg'])],' surfaces')
+        scans = gallery([('section_'+str(i),'φ = '+f'{val:g}°') for i,val in enumerate(tr['phi_deg'])],' cuts')
         if not scans:
             scans = plot('final_poincare','终态庞加莱截面')
         winding = opt('transform','终态有限程绕转和参考旋转变换')

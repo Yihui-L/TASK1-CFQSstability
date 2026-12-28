@@ -4,6 +4,17 @@
  const many = s => Array.from(document.querySelectorAll(s));
  const dlg=one('#viewer'), image=one('#full-figure'), canvas=one('#viewer .canvas');
  const figures=many('.magnify');
+ // A phone-sized fit can make the labels of a multi-panel SIESTA plot too small.
+ const reading=document.createElement('button');
+ reading.id='reading-size';
+ reading.hidden=true;
+ function readingSize(active){
+   canvas.classList.remove('full');
+   canvas.classList.toggle('readable',active);
+   reading.textContent=active?'适屏':'放大';
+   canvas.scrollTop=0;canvas.scrollLeft=0;
+ }
+ reading.onclick=()=>readingSize(!canvas.classList.contains('readable'));
  let n=0;
  function show(i) {
    n=(i+figures.length)%figures.length;
@@ -11,8 +22,12 @@
    one('#view-title').textContent=caption;
    image.src=one('#original').href=src.href;
    image.alt=src.querySelector('img').alt;
-   canvas.classList.remove('full');
-   canvas.scrollTop=0;canvas.scrollLeft=0;
+   const cut=/\/figures\/section_(\d+)\.png$/.exec(src.pathname);
+   const width=cut?([410,510,680][Number(cut[1])]||850):850;
+   reading.hidden=!src.pathname.includes('/figures/') || innerWidth*.96>=width;
+   if(!reading.hidden&&!reading.isConnected)one('#original').before(reading);
+   canvas.style.setProperty('--reading-width',width+'px');
+   readingSize(!reading.hidden);
    if(!dlg.open)dlg.showModal();
  }
  function step(d){show(n+d)}
