@@ -1,0 +1,56 @@
+{
+  "method": "Symmetry-line scan at phi=0 for a single field period, half-return Z=0, followed by full-return closure below 1e-8 m. Finite-difference derivative step 4e-6, coordinate distances on 65 sections including endpoints. Candidate roots do not by themselves identify a magnetic axis.",
+  "seed_u_rad": [
+    0.0,
+    3.141592653589793
+  ],
+  "seed_rho_start": 0.005208433333333333,
+  "seed_rho_stop_exclusive": 0.23,
+  "seed_rho_step": 0.00025,
+  "results_by_steps": {
+    "512": [
+      {
+        "seed_rho": 0.03060148814862859,
+        "u_rad": 0.0,
+        "closure_m": 8.372992547086989e-13,
+        "max_separation_from_fit_m": 0.003070530404173928,
+        "max_separation_from_DESC_m": 0.0040053204422705,
+        "min_rho_64cuts": 0.01407733084608086,
+        "residue": -4.099003882612765,
+        "det": 0.9998813535944662
+      },
+      {
+        "seed_rho": 0.02424514404362166,
+        "u_rad": 3.141592653589793,
+        "closure_m": 5.496357482754391e-13,
+        "max_separation_from_fit_m": 0.004757950119485911,
+        "max_separation_from_DESC_m": 0.0038433157470662764,
+        "min_rho_64cuts": 0.013710211868440323,
+        "residue": -7.862074447364286,
+        "det": 0.9986972753950509
+      }
+    ],
+    "1024": [
+      {
+        "seed_rho": 0.030601486260400056,
+        "u_rad": 0.0,
+        "closure_m": 6.505843678267608e-14,
+        "max_separation_from_fit_m": 0.0030705299495150484,
+        "max_separation_from_DESC_m": 0.004005320030897449,
+        "min_rho_64cuts": 0.014077327427224555,
+        "residue": -4.099998358350734,
+        "det": 1.0011234626660213
+      },
+      {
+        "seed_rho": 0.0242451434631579,
+        "u_rad": 3.141592653589793,
+        "closure_m": 2.995173133604947e-14,
+        "max_separation_from_fit_m": 0.004757949595453529,
+        "max_separation_from_DESC_m": 0.0038433152367235157,
+        "min_rho_64cuts": 0.013710210385042457,
+        "residue": -7.862189624240351,
+        "det": 1.0018229947676662
+      }
+    ]
+  }
+}

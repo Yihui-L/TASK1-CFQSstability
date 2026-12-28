@@ -1,0 +1,92 @@
+{
+  "method": "M1",
+  "case": "b14",
+  "nominal_beta_percent": 1.4,
+  "selected": "LA9",
+  "sha256": "67eab3fe79c020f2dda312b228d00f89a32631401bf5dc05046c492a77d8de2b",
+  "DESC": "0.17.4",
+  "SIESTA_lyh": "3daf2e5",
+  "SIESTA_exe_sha256": "69cc13a2dbb49932c0527059528eaf38765e5619adc8d32a779a110dbe19b446",
+  "groups": [
+    "MC1",
+    "MC2",
+    "MC3",
+    "MC4",
+    "TFC10",
+    "TFC32",
+    "TFC70",
+    "IVPFC1",
+    "IVPFC2",
+    "OVPFC3"
+  ],
+  "extcur": [
+    0.9534185771786957,
+    1.0332927805561278,
+    1.0100073111463026,
+    1.0248488027790468,
+    0.042583153063695416,
+    -0.1053741048878421,
+    -0.21617341437621143,
+    1.066911116064599,
+    0.99678595552691,
+    -0.4317446820766203
+  ],
+  "currents_A": [
+    -298420.01465693174,
+    -323420.640314068,
+    -316132.2883887927,
+    -320777.6752698416,
+    -1332.8526908936665,
+    3298.2094829894577,
+    6766.227869975418,
+    -213382.22321291978,
+    -199357.191105382,
+    86348.93641532406
+  ],
+  "mpi_ranks": 20,
+  "resist_substeps": 10,
+  "toroidal_flux_Wb": 0.14519419353997426,
+  "wout_surfs": 193,
+  "mgrid_shape": [
+    240,
+    252,
+    80
+  ],
+  "pc_helmholtz_ampere_error": 9.6101e-11,
+  "coil_sha256": "7a4cc43d4518fec450bc035aeea390f43c90cd6cd5ab5429ca394a57cbb83fd5",
+  "wout_sha256": "755a903bc3583f98571537b0b66ba7f3bb473bcae1c49857376213067d177248",
+  "wall_sha256": "7dd106692dfa2fc0007abf38452898fdef66f6122fe711170b9bd4e348e2d311",
+  "patch_sha256": "67f075ef00998cba01d9622a90e3fb5eeb9384dea6e701ab8ce141d46083241b",
+  "final_checkpoint_sha256": "e321667e03d6353690e5dd2fa3ba041b546c6d6435f1687968e355858be8e2e5",
+  "axis_crosscheck": {
+    "method": "Independent symmetric one-period elliptic fixed point near fitted axis. Position errors on 65 cuts including endpoints. The marker in each plot uses the fit.",
+    "values": [
+      {
+        "steps": 512,
+        "seed_rho": 0.0587802907214637,
+        "u_rad": 0.0,
+        "closure_m": 2.6116786375455103e-13,
+        "max_separation_from_fit_m": 0.0005240982476318535,
+        "max_separation_from_DESC_m": 0.00790716731992025,
+        "min_rho_64cuts": 0.028635008165325743,
+        "residue": 0.08041450428031949,
+        "det": 1.000000038479252
+      },
+      {
+        "steps": 1024,
+        "seed_rho": 0.05878029202783068,
+        "u_rad": 0.0,
+        "closure_m": 1.2815055919618893e-14,
+        "max_separation_from_fit_m": 0.0005240983450981374,
+        "max_separation_from_DESC_m": 0.007907167861079145,
+        "min_rho_64cuts": 0.028635010125854166,
+        "residue": 0.08045523672239357,
+        "det": 1.0000000393401154
+      }
+    ]
+  },
+  "fit_window": [
+    3,
+    6
+  ]
+}

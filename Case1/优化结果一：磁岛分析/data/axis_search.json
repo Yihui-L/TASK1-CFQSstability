@@ -1,0 +1,56 @@
+{
+  "method": "Symmetry-line scan at phi=0 for a single field period, half-return Z=0, followed by full-return closure below 1e-8 m. Finite-difference derivative step 4e-6, coordinate distances on 65 sections including endpoints. Candidate roots do not by themselves identify a magnetic axis.",
+  "seed_u_rad": [
+    0.0,
+    3.141592653589793
+  ],
+  "seed_rho_start": 0.005208433333333333,
+  "seed_rho_stop_exclusive": 0.23,
+  "seed_rho_step": 0.00025,
+  "results_by_steps": {
+    "512": [
+      {
+        "seed_rho": 0.0587802907214637,
+        "u_rad": 0.0,
+        "closure_m": 2.6116786375455103e-13,
+        "max_separation_from_fit_m": 0.0005240982476318535,
+        "max_separation_from_DESC_m": 0.00790716731992025,
+        "min_rho_64cuts": 0.028635008165325743,
+        "residue": 0.08041450428031949,
+        "det": 1.000000038479252
+      },
+      {
+        "seed_rho": 0.010399434766319805,
+        "u_rad": 3.141592653589793,
+        "closure_m": 1.6076549305579504e-13,
+        "max_separation_from_fit_m": 0.010166660005740069,
+        "max_separation_from_DESC_m": 0.002458932644166266,
+        "min_rho_64cuts": 0.008736357236559222,
+        "residue": -426.10209788282026,
+        "det": -97263.21316501472
+      }
+    ],
+    "1024": [
+      {
+        "seed_rho": 0.05878029202783068,
+        "u_rad": 0.0,
+        "closure_m": 1.2815055919618893e-14,
+        "max_separation_from_fit_m": 0.0005240983450981374,
+        "max_separation_from_DESC_m": 0.007907167861079145,
+        "min_rho_64cuts": 0.028635010125854166,
+        "residue": 0.08045523672239357,
+        "det": 1.0000000393401154
+      },
+      {
+        "seed_rho": 0.010399434769580702,
+        "u_rad": 3.141592653589793,
+        "closure_m": 1.3262071219083402e-15,
+        "max_separation_from_fit_m": 0.01016666000560007,
+        "max_separation_from_DESC_m": 0.0024589326440019672,
+        "min_rho_64cuts": 0.008736357236053607,
+        "residue": -426.1021050353561,
+        "det": -97263.18694392622
+      }
+    ]
+  }
+}
