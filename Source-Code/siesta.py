@@ -202,6 +202,29 @@ def render_case(g, series, base, beta, method=None):
     assert refined['steps_per_period'] == [tr['steps_per_period'], 2*tr['steps_per_period']]
     assert refined['n_field_periods'] == tr['periods']
     assert len(refined['changes']) == refined['all']['status_disagreements']
+    # The extended Poincaré plots and the baseline winding diagnostics share a field,
+    # but have different seed sets and integration lengths.
+    extended = load('step_check_8192.json')
+    sampling = ''
+    if extended:
+        length, alternate = load('length_check.json'), load('alternate_check.json')
+        assert all(d['sha256']==ref['final_checkpoint_sha256'] for d in (extended,length,alternate))
+        assert extended['angles_deg']==tr['phi_deg'] and extended['NFP']==tr['grid']['nfp']
+        assert extended['steps']==refined['steps_per_period']==length['steps']
+        assert extended['periods']==alternate['periods']==8192 and tr['periods']==512
+        assert extended['periods'] in length['periods'] and length['overlap_512_exact']
+        original, extra = extended['all'], extended['extra']
+        assert original['seeds']==tr['seeds'] and original['complete512']==tr['traces']['all']['survive']
+        assert original['overlap_512_exact'] and not original['old_vs_new_changes']
+        assert extra['seeds']==len(extra['seed_rho_u_rad'])==extra['complete512']
+        assert extra['seeds']==2*extra['seeds_in_target_region']
+        assert all(not d['classification_change'] and d['complete512']==d['complete1024'] for d in (original,extra))
+        assert length['seeds']==original['seeds_in_target_region'] and length['radius_window']==[.2,.5]
+        num = original['seeds'] + extra['seeds']
+        complete = original['complete512'] + extra['complete512']
+        sampling = (f'庞加莱图采用 {num} 个起点，每场周期积分 {extended["steps"][0]} 步。'
+                    f'其中 {complete} 条磁力线追满 {extended["periods"]} 个场周期，'
+                    f'其余 {num-complete} 条离开外侧插值区。')
     assert vessel['adjusted_sha256'] == ref['wall_sha256']
     assert all(entry['adjusted']['group_min_m']>0 for entry in clearance.values())
     init, res, fin = force['initial'], force['resist'], force['ideal']
@@ -394,6 +417,7 @@ def render_case(g, series, base, beta, method=None):
                 +g.toc(('result','终态截面'),('run','计算设置'),('input','参考平衡与外场'),('vessel','真空室'))
                 +h('result','终态庞加莱截面')
                 +plot('final_poincare','终态磁力线、参考 LCFS、磁轴与计算区域')
+                +(p(sampling+g.link(loc('checks'),'查看追踪长度对照','#poincare')+'。') if extended else '')
                 +step_warning()
                 +p('参考最外闭合磁面（LCFS）与磁轴取自 DESC。'+axis_hint+g.link(loc('topology'),'查看各截面与拓扑诊断','#cuts')+'。')
                 +h('run','迭代与诊断')
@@ -739,16 +763,20 @@ def render_case(g, series, base, beta, method=None):
         if exits:
             exit_text = p(f'边缘另布置 {exits["n_seeds"]:,} 个起点，正反各追踪 {exits["max_field_periods_per_direction"]} 个场周期，其中 {exits["both_no_exit"]:,} 个起点双向均追满上限。')
         rate = tr['traces']['all']
-        return (p(f'{stop}。终态共追踪 {rate["seeds"]} 条磁力线，{rate["survive"]} 条达到 {tr["periods"]} 个场周期的上限。'
+        intro = (sampling+g.link(loc('checks'),'查看追踪长度与步长检验','#poincare')+'。' if extended else
+                 f'终态共追踪 {rate["seeds"]} 条磁力线，{rate["survive"]} 条达到 {tr["periods"]} 个场周期的上限。'
                  +g.link(loc('checks'),'积分与插值检查','#tracking')+' 给出分区计数与步长敏感性。')
+        return (p(f'{stop}。'+intro)
                 +g.toc(('cuts','终态截面'),('iota','旋转变换'),
                        *([('islands','周期轨道')] if periodic else []),
                        ('escape','磁轴与出界'),*([('spectrum','法向场')] if bn else []))
                 +h('cuts','终态磁力线截面')
+                +(p('在 φ = 90° 的截面上可见内侧的五岛结构。下方展开图与周期轨道图的底图使用同一组长程落点。') if extended else '')
                 +step_warning()
                 +p('实线标出参考 LCFS。计算边界与真空室的关系见'+g.link(loc(''),'真空室与计算壁','#vessel')+'。点击图片可查看大图。')
                 +scans+opt('poincare_rho_u','φ = 0° · 终态在参考网格坐标上的返回点')
                 +h('iota','旋转变换与共振位置')
+                +(p(f'有限程绕转和磁轴附近的追踪统计沿用独立的基准样本，共 {tr["seeds"]} 个起点，最长 {tr["periods"]} 个场周期。') if extended else '')
                 +p(f'DESC 在 0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围为 {scan["min_mid"]:.5f} 至 {scan["max_mid"]:.5f}。DESC 和 WOUT 的极角方向相反，这里比较旋转变换的绝对值。')
                 +locations+winding
                 +winding_check()
@@ -769,12 +797,31 @@ def render_case(g, series, base, beta, method=None):
             assert finer['groups'][k][2] == tr['traces'][k]['seeds']
             rows.append([label, finer['groups'][k][2], d['complete_both'], d['status_disagreements'],
                          *[f'{1000*d["common_crossings_m"][q]:.4g}' for q in ('median','p95','p99')]])
-        return (h('refinement','每场周期 1024 与 2048 步的长程对照')
+        return (h('refinement','基准追踪 · 每场周期 1024 与 2048 步对照' if extended else '每场周期 1024 与 2048 步的长程对照')
                 +p(f'保持终态磁场、插值、起点及追踪长度不变。每场周期 2048 步时有 {finer["complete_count_2048"]} 条磁力线追满 {tr["periods"]} 个场周期。'
                    '按起始 ρ₀ 分区，统计两次均记录到的 φ = 0° 同序落点在 R–Z 平面内的距离。')
                 +table(['起点范围','总数','均追满','分类改变','中位数 (mm)','P95 (mm)','P99 (mm)'],rows,'长程落点对步长的敏感性',True)
                 +p('P95 与 P99 分别为第 95 和第 99 百分位。即使追满总数相同，具体轨迹的出界状态也可能不同。'
                    '长程相位差可以放大落点距离，不能把该距离解释为磁岛宽度。'))
+
+    def poincare_checks():
+        if not extended:
+            return ''
+        turns = [row['T_mean'] for row in length['direct512']]
+        assert len(turns)==len(alternate['trapped'])==5
+        cuts = original['common_crossings_m']
+        delta = max(v['target_only']['maximum'] for v in cuts.values())
+        worst = max(v['all']['maximum'] for v in cuts.values())
+        return (h('poincare','庞加莱图的追踪长度与步长')
+                +p(sampling+f'在原有 {original["seeds"]} 个起点的基础上，内外两条岛链各增加 {extra["seeds_in_target_region"]} 个起点。')
+                +plot('poincare_length','固定原有起点和积分步长，对比 512 与 8192 个场周期')
+                +p('上排为 φ = 90° 的局部截面，下排为 φ = 0° 的参考网格局部。两次追踪在前 512 个场周期的落点完全一致。'
+                   '内侧 |ι| = 2/5 的 O 点轨道经过 5 个场周期闭合，附近磁力线绕岛心一周需要更长时间。'
+                   f'对 5 条岛内轨迹每隔 5 个场周期采样，测得绕岛周期约为 {min(turns):.0f} 至 {max(turns):.0f} 个场周期。'
+                   '因此短程截面只显示部分弧线。更换径向插值后，这 5 条轨迹仍绕岛心运动。')
+                +p(f'将每场周期的积分步数从 512 加密到 1024 后，{num} 条轨迹的终止分类均未改变。'
+                   f'在原有起点中，0.2 ≤ ρ₀ ≤ 0.5 的 {length["seeds"]} 条轨迹在五个截面的同序落点最大偏差为 {delta*1e6:.2f} μm。'
+                   f'少数边缘轨迹对长程相位敏感，最大偏差达 {worst*1e3:.0f} mm。这个距离不能用于估算岛宽。'))
 
     def checks():
         counts = tr['traces']
@@ -823,7 +870,8 @@ def render_case(g, series, base, beta, method=None):
                 +source
                 +p(f'终态 F² 为 {sci(fin["fsq"])}，设定容差为 {sci(fin["ftol"],1)}。'+g.link(loc('balance'),'检查残差所在区域','#history')+'。')
                 +opt('controls','平衡网格与电阻参数对照')
-                +h('tracking','终态磁力线追踪')
+                +poincare_checks()
+                +h('tracking',f'基准追踪 · {tr["seeds"]} 个起点，{tr["periods"]} 个场周期' if extended else '终态磁力线追踪')
                 +p(f'以几何环向角 φ 为自变量，使用雅可比加权的逆变磁场分量求 dρ/dφ 和 du/dφ。按离散散度约束在半网格间重建径向磁通。'
                    +f'每场周期用 RK4 积分 {tr["steps_per_period"]} 步，单步为 {tr["step_deg"]:.8g}°。最长追踪 {tr["periods"]} 个场周期，合 {tr["periods"]/sf["nfp"]:g} 个完整环向圈。')
                 +table(['起点范围','总数','追满','内侧出界','外侧出界','其他终止'],rows,'终态追踪计数',True)
@@ -848,9 +896,14 @@ def render_case(g, series, base, beta, method=None):
                 ('normal_rms.csv','参考面法向场'),('radial_harmonics.csv','径向谐波'),('normal_checks.json','法向场验证'),('transform_ref.csv','参考旋转变换与磁剪切'),
                 ('half_check.json','1/2 周期点独立积分和插值复核'),
                 ('orbit_checks.json','重点周期轨道的独立积分和插值复核'),
-                ('step_2048.json','每场周期 1024 与 2048 步的长程分区对照'),
+                ('step_check_8192.json','庞加莱图的加密起点与 8192 个场周期步长检验'),
+                ('length_check.json','内侧岛链的追踪长度与绕岛周期'),
+                ('alternate_check.json','岛内轨迹的径向插值复核'),
+                ('step_2048.json','基准追踪每场周期 1024 与 2048 步的分区对照' if extended else '每场周期 1024 与 2048 步的长程分区对照'),
                 ('axis_search.json','对称截面上的单场周期固定点搜索与拟合轴核对'),
-                ('final_axis.csv','拟合磁轴'),('final_transform.csv','绕拟合磁轴的几何角绕转'),('final_winding.csv','参考网格角绕转'),('final_residues.csv','终态留数复核'),('final_tracing.json','终态轨迹收敛检查'),('step_1024.json','步长减半的全程复核'),
+                ('final_axis.csv','拟合磁轴'),('final_transform.csv','绕拟合磁轴的几何角绕转'),('final_winding.csv','参考网格角绕转'),('final_residues.csv','终态留数复核'),
+                ('final_tracing.json','基准追踪的 309 个起点与 512 个场周期统计' if extended else '终态轨迹收敛检查'),
+                ('step_1024.json','基准追踪步长减半复核' if extended else '步长减半的全程复核'),
                 *((name, f'{frac} 留数') for frac,name in residues), ('widths_3_7.csv','3/7 局部全宽'),
                 ('exit_map.csv.gz','双向首次出界时间'),('exit_by_radius.csv','分层计数'),('exit_check.json','出界图复核')])]
         names = {f.name for f in path.iterdir() if f.is_file() and not f.name.startswith('.')}
