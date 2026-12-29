@@ -28,8 +28,10 @@ METHODS={
     O2:'在方法一的基础上放开密度和温度剖面，两者的边缘值均保持为各自轴值的 1%。',
 }
 ISLANDS={O1:'Case1/优化结果一：磁岛分析',O2:'Case1/优化结果二：磁岛分析'}
-TRANSITION=ISLANDS[O2]+'/分析一：优化路径过渡'
-BOOTSTRAP='Case1/分析二：自举电流分析'
+ANALYSIS_PARENT=ISLANDS[O2]
+TRANSITION=ANALYSIS_PARENT+'/分析一：优化路径过渡'
+BOOTSTRAP=ANALYSIS_PARENT+'/分析二：自举电流分析'
+OLD_BOOTSTRAP='Case1/分析二：自举电流分析'
 ANALYSES={
     TRANSITION:'从参考平衡过渡到方法二终态，追踪气球模由不稳定转为稳定的区间。',
     BOOTSTRAP:'固定参考平衡的压强剖面，改变温度与密度之比，在仍有局部失稳的平衡间比较自举电流与气球模。',
@@ -38,7 +40,7 @@ OPTIMIZATIONS={
     O1:METHODS[O1],ISLANDS[O1]:'以单纯形变后的 DESC 平衡为输入，检查终态庞加莱截面、有理面和周期轨道。',
     O2:METHODS[O2],ISLANDS[O2]:'以剖面调整后的 DESC 平衡为输入，检查终态磁场、力平衡和周期轨道的数值敏感性。',
 }
-NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS,BOOTSTRAP],'Case2':[D2,I2],**{'Case'+str(i):[] for i in range(3,7)}}
+NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS],'Case2':[D2,I2],**{'Case'+str(i):[] for i in range(3,7)}}
 TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA'}
 TITLES.update({path:path.split('/')[-1] for path in OPTIMIZATIONS})
 TITLES.update({path:path.rsplit('/',1)[-1] for path in ANALYSES})
@@ -143,11 +145,13 @@ def link(path,label=None,frag=''):
     return f'<a href="{prefix}{path}/index.html{frag}">{title}</a>'
 def nav():
     def item(path):
-        nested=here!=TRANSITION and path in SIESTA_ROOTS and here.startswith(path+'/')
+        nested=here not in ANALYSES and path in SIESTA_ROOTS and here.startswith(path+'/')
         mark=' aria-current="page"' if here==path or nested else ''
         return f'<a{mark} href="{prefix}{path}/index.html">{path.split("/")[-1]}</a>'
     def branch(path):
-        children=('<ul class="book-subtoc"><li>'+item(TRANSITION)+'</li></ul>' if path==ISLANDS[O2] else '')
+        children=''
+        if path==ANALYSIS_PARENT:
+            children='<ul class="book-subtoc">'+''.join('<li>'+item(k)+'</li>' for k in ANALYSES)+'</ul>'
         return '<li>'+item(path)+children+'</li>'
     def section(group,children):
         items='<ul>'+''.join(branch(c) for c in children)+'</ul>' if children else ''
@@ -678,12 +682,12 @@ def render(path,title,body,extra='',reserve=False):
     prefix='../'*len(path.split('/')) if path else ''
     search=path=='Source-Code'
     html=body()
-    if path==ISLANDS[O2]:
-        html='<p class="transition-entry">'+link(TRANSITION)+'</p>'+html
+    if path==ANALYSIS_PARENT:
+        html=('<nav class="list-of-links transition-entry" aria-label="两项分析">'
+              +''.join(link(k) for k in ANALYSES)+'</nav>'+html)
     if not search and not reserve and path not in ('',PREP,'Case1','Case2'):
         search_title='Case2 · '+title if path.startswith('Case2/') else title
-        if path==TRANSITION:search_title='Case1 · '+TITLES[ISLANDS[O2]]+' · '+title
-        if path==BOOTSTRAP:search_title='Case1 · '+title
+        if path in ANALYSES:search_title='Case1 · '+TITLES[ANALYSIS_PARENT]+' · '+title
         for start,group in enumerate(re.split(r'<h2 id="',html)):
             if not start:
                 anchor='';label=search_title
@@ -732,6 +736,30 @@ def render(path,title,body,extra='',reserve=False):
 <dialog id="viewer" aria-labelledby="view-title"><div class="bar"><strong id="view-title"></strong><button id="back" aria-label="上一张">←</button><button id="forward" aria-label="下一张">→</button><a id="original" rel="noopener" target="_blank">原图 ↗</a><button id="close">关闭</button></div><div class="canvas"><img id="full-figure" alt=""></div></dialog>
 </body></html>""")
 def empty():return '<p class="small">暂无内容。</p>'
+def bootstrap_legacy_links():
+    """Serve old bookmarks and direct JSON requests without indexing a second article."""
+    dest='../'+BOOTSTRAP.split('/',1)[1]+'/index.html'
+    put(OLD_BOOTSTRAP+'/index.html',f"""<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{TITLES[BOOTSTRAP]} · CFQS</title>
+<link rel="canonical" href="{BASE}{quote(BOOTSTRAP)}/">
+<noscript><meta http-equiv="refresh" content="0;url={esc(dest)}"></noscript>
+</head><body>
+<p>分析二已移至“{TITLES[ANALYSIS_PARENT]}”。<a id="destination" href="{esc(dest)}">打开{TITLES[BOOTSTRAP]}</a></p>
+<script>
+const destination = document.getElementById('destination');
+destination.href += location.search + location.hash;
+location.replace(destination.href);
+</script>
+</body></html>""")
+    # GitHub Pages serves JSON as data. An HTML redirect would break JSON clients.
+    for name in ('bootstrap.json','series/meta.json','series/scan.json','series/table1.json','series/table2.json'):
+        old=ROOT/OLD_BOOTSTRAP/name
+        old.parent.mkdir(parents=True,exist_ok=True)
+        old.write_bytes((ROOT/BOOTSTRAP/name).read_bytes())
 def find():
     return '<form class="find-head" role="search"><input id="q" type="search" name="q" aria-label="检索词" placeholder="检索词"><button>搜索</button></form><p id="book-count" role="status"></p><ul id="book-matches"></ul>'
 render('','CFQS 低比压平衡与稳定性',home)
@@ -745,6 +773,7 @@ for path,analysis in [(TRANSITION,render_transition),(BOOTSTRAP,render_bootstrap
     prefix='../'*len(path.split('/'))
     other=BOOTSTRAP if path==TRANSITION else TRANSITION
     render(path,TITLES[path],lambda:analysis(site_api)+render_series(site_api),link(other))
+bootstrap_legacy_links()
 for path,section in ISLANDS.items():
     prefix='../../'
     render(path,TITLES[path],optimization,link(section,'下一节 · '+TITLES[section]+' →'))
@@ -775,8 +804,8 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [Case1 · {TITLES[ISLANDS[O1]]}]({url(ISLANDS[O1])}) | 方法一的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
 | [Case1 · {TITLES[O2]}]({url(O2)}) | 1.4% 比压下同时调整温度与密度，两条剖面的边轴比各固定为 0.01 |
 | [Case1 · {TITLES[ISLANDS[O2]]}]({url(ISLANDS[O2])}) | 方法二的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
-| [Case1 · {TITLES[TRANSITION]}]({url(TRANSITION)}) | {ANALYSES[TRANSITION]} |
-| [Case1 · {TITLES[BOOTSTRAP]}]({url(BOOTSTRAP)}) | {ANALYSES[BOOTSTRAP]} |
+| [Case1 · {TITLES[ANALYSIS_PARENT]} · {TITLES[TRANSITION]}]({url(TRANSITION)}) | {ANALYSES[TRANSITION]} |
+| [Case1 · {TITLES[ANALYSIS_PARENT]} · {TITLES[BOOTSTRAP]}]({url(BOOTSTRAP)}) | {ANALYSES[BOOTSTRAP]} |
 | [Case2 · 参考平衡 DESC]({url(D2)}) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
 | [Case2 · 参考平衡 SIESTA]({url(I2)}) | {siesta_links(siesta2)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 
