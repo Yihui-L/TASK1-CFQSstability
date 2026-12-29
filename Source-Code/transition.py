@@ -24,7 +24,8 @@ def render_transition(g):
         g.para('从 Case1 名义 ⟨β⟩ = 1.4% 的'+g.link(g.D,'参考平衡','#stability')+'到'+g.link(g.O2,'方法二终态')+
                f'，固定每个过渡点的温度和密度，重新求解 {len(path)-2} 个自举电流自洽的自由边界平衡。')
         +g.note('<strong>'+title+'</strong> 到 ξ = 0.90，原来的宽峰已消失，但 ρ ≈ 0.54 处仍有窄峰。ξ 只表示温密剖面的过渡比例，不能据此推算放电时间或优化迭代次数。')
-        +g.toc(('sign','气球模转稳'),('resolution','窄峰复核'),('path','温密过渡'),('response','梯度与剪切'),('quality','平衡验收')))
+        +g.toc(('sign','气球模转稳'),('resolution','窄峰复核'),('path','温密过渡'),('response','梯度与剪切'),
+               ('quality','平衡验收'),('series-overview','平衡、截面与剖面')))
     sign=(
         g.h('sign','局部理想气球模的转稳区间')
         +g.para('在每个磁面上，取各场线标签和气球模相位中的最大本征值 λ<sub>max</sub>(ρ)。只在 D<sub>Mercier</sub> &gt; 0 的磁面上判读。正值表示局部不稳定，灰叉标记未纳入统计的磁面。')
