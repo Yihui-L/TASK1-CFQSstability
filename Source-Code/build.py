@@ -2,6 +2,7 @@
 import sys
 sys.dont_write_bytecode=True
 from siesta import ReferenceScan, render_siesta
+from current_islands import render_current_islands
 from transition import render_transition
 from bootstrap_scan import render_bootstrap
 import ballooning as bal
@@ -29,9 +30,11 @@ METHODS={
 ISLANDS={O1:'Case1/优化结果一：磁岛分析',O2:'Case1/优化结果二：磁岛分析'}
 TRANSITION='Case1/分析一：优化路径过渡'
 BOOTSTRAP='Case1/分析二：自举电流分析'
+CURRENT_ISLANDS='Case1/分析二：磁岛分析'
 ANALYSES={
     TRANSITION:'从参考平衡过渡到方法二终态，追踪气球模由不稳定转为稳定的区间。',
     BOOTSTRAP:'固定参考平衡的压强剖面，改变温度与密度之比，在仍有局部失稳的平衡间比较自举电流与气球模。',
+    CURRENT_ISLANDS:'沿用分析二的自举电流扫描，比较六个平衡与 1.4% 参考点的 SIESTA 力残差、剖面变化和终态磁场拓扑。',
 }
 OPTIMIZATIONS={
     O1:METHODS[O1],ISLANDS[O1]:'以单纯形变后的 DESC 平衡为输入，检查终态庞加莱截面、有理面和周期轨道。',
@@ -106,7 +109,7 @@ def verify_case2(series):
 verify_case2(case2_reference)
 siesta1=ReferenceScan(ROOT,I,D,(a,b,scan),bms,ISLANDS)
 siesta2=ReferenceScan(ROOT,I2,D2,case2_reference,bms)
-SIESTA_ROOTS=(I,I2,*ISLANDS.values())
+SIESTA_ROOTS=(I,I2,*ISLANDS.values(),CURRENT_ISLANDS)
 
 def method_data(path):
     data=read(path+'/result.json')
@@ -227,7 +230,7 @@ def home():
       +'<div class="index-grid"><div class="index-text"><h2 class="rule">数据准备</h2>'
       +directory(prep_rows())+'<h2 class="rule">Case1</h2>'+directory([(D,'从 0.2% 到 1.4%，七个工作点的密度与温度均逐点升高。比较碰撞率、有理面位置、自由边界残差和局部稳定性。'),(I,'查看 '+siesta1.label+' 的自由边界计算、力平衡、压强、电流和终态庞加莱截面。')])
       +sub('1.4% 比压下的气球模优化与磁岛分析')+directory(OPTIMIZATIONS.items())
-      +sub('1.4% 比压下的剖面与自举电流分析')+directory(ANALYSES.items())
+      +sub('1.4% 比压下的剖面、自举电流与磁岛分析')+directory(ANALYSES.items())
       +'<h2 class="rule">Case2</h2>'+directory([(D2,'在相同的七个名义比压下，采用四次幂温密剖面，比较自由边界平衡、旋转变换与局部理想气球模。'),
         (I2,'查看 '+siesta2.label+' 的自由边界计算、力残差、压强与电流剖面、终态庞加莱截面和周期轨道。')])
       +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
@@ -429,7 +432,7 @@ def case1():
     return (para('Case1 的参考剖面取 k = 1、q = 1、η = 0.01。温度和密度都按 1 − 0.99ρ² 变化，总压强形状为 (1 − 0.99ρ²)²。')
        +io_index(('输入',[('input','温密剖面与工作点')]),
                  ('参考平衡',[('desc','DESC 自由边界平衡'),('siesta','SIESTA 与磁场拓扑')]),
-                 ('优化与分析',[('optimization','两种气球模优化与磁岛分析'),('analyses','剖面过渡与自举电流')]))
+                 ('优化与分析',[('optimization','两种气球模优化与磁岛分析'),('analyses','剖面过渡、自举电流与磁岛')]))
        +h('input','参考剖面与比压扫描')
        +para('七个工作点按名义体平均比压排列，间隔 0.2 个百分点。各点先用 DESC 求解自由边界平衡，再以对应的线圈电流和等离子体平衡作为 SIESTA 的输入。')
        +h('desc','参考平衡 DESC')
@@ -444,7 +447,7 @@ def case1():
        +para('中间区域指 0.2 ≤ ρ ≤ 0.9。'+case1_outcome())
        +bal.overview(site_api,ref_spectra[-1],[results[k]['spectrum'] for k in (O1,O2)])
        +para('加密网格集中在参考平衡的失稳区内，面数占比不能直接衡量径向宽度。方法一同时调整了等离子体电流与总磁通，不能将致稳效果单独归因于边界形变。')
-       +h('analyses','以 1.4% 参考平衡为起点的两项 DESC 分析')
+       +h('analyses','以 1.4% 参考平衡为起点的两项分析')
        +directory(ANALYSES.items())
        +para('两项分析都比较独立的静态平衡。第二项为 M3D-C1 非线性模拟准备初始条件，局部本征值本身不能判断非线性饱和。'))
 
@@ -739,8 +742,8 @@ def render(path,title,body,extra='',reserve=False):
     search=path=='Source-Code'
     html=body()
     if path==ISLANDS[O2]:
-        html=(html+'<nav class="list-of-links transition-entry" aria-label="两项 DESC 分析">'
-              +'<strong>相关 DESC 分析</strong>'+''.join(link(k) for k in ANALYSES)+'</nav>')
+        html=(html+'<nav class="list-of-links transition-entry" aria-label="相关分析">'
+              +'<strong>相关分析</strong>'+''.join(link(k) for k in ANALYSES)+'</nav>')
     if not search and not reserve and path not in ('',PREP,'Case1','Case2'):
         search_title='Case2 · '+title if path.startswith('Case2/') else title
         if path in ANALYSES:search_title='Case1 · '+title
@@ -829,9 +832,10 @@ render('Case1','Case1',case1)
 render_siesta(sys.modules[__name__],siesta1)
 for path,analysis in [(TRANSITION,render_transition),(BOOTSTRAP,render_bootstrap)]:
     prefix='../'*len(path.split('/'))
-    other=BOOTSTRAP if path==TRANSITION else TRANSITION
-    render(path,TITLES[path],lambda:analysis(site_api),link(other))
+    other=BOOTSTRAP if path==TRANSITION else CURRENT_ISLANDS
+    render(path,TITLES[path],lambda:analysis(site_api),link(other,'下一节 · '+TITLES[other]+' →'))
     analysis_legacy_links(path)
+render_current_islands(site_api)
 for path,section in ISLANDS.items():
     prefix='../../'
     render(path,TITLES[path],optimization,link(section,'下一节 · '+TITLES[section]+' →'))
@@ -864,6 +868,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [Case1 · {TITLES[ISLANDS[O2]]}]({url(ISLANDS[O2])}) | 方法二的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
 | [Case1 · {TITLES[TRANSITION]}]({url(TRANSITION)}) | {ANALYSES[TRANSITION]} |
 | [Case1 · {TITLES[BOOTSTRAP]}]({url(BOOTSTRAP)}) | {ANALYSES[BOOTSTRAP]} |
+| [Case1 · {TITLES[CURRENT_ISLANDS]}]({url(CURRENT_ISLANDS)}) | {ANALYSES[CURRENT_ISLANDS]} |
 | [Case2 · 参考平衡 DESC]({url(D2)}) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
 | [Case2 · 参考平衡 SIESTA]({url(I2)}) | {siesta_links(siesta2)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 
@@ -871,13 +876,13 @@ Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐
 
 两种优化均从同一 1.4% DESC 参考平衡出发。Case1 七个参考平衡及两种优化终态均按 [110 面统一网格]({url(P)}#ballooning) 复核局部理想气球模，只统计 Mercier 判据为正的磁面。{case1_outcome()}
 
-两组磁岛分析各自使用对应的优化平衡与线圈电流。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
+两组优化结果的磁岛分析各自使用对应的平衡与线圈电流。分析二在固定压强的温密扫描中按净环向电流幅值排列，六个工作点独立计算，参考点沿用 [Case1 的 1.4% 结果]({url(I+'/b14')})。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
 
 Case2 的归一化温度和密度均为 1 − 0.99ρ⁴。{axis_summary(case2_reference[1])}气球模仅在参考平衡求解后评估。七个平衡采用与 Case1 相同的 [110 面统一网格]({url(P)}#ballooning)，另在 [外侧磁面]({url(D2)}#outer) 复核峰值与位置。{bal.case2_sign(case2_spectra)}
 
 Case2 七个工作点沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 七组计算均在达到力平衡容差前用完了迭代步数，终态截面用于分析当前磁场。
 
-[数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点和优化方案分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
+[数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 
 [Source-Code](Source-Code/) 保存静态站点生成器、样式、搜索脚本和字体许可。GitHub Pages 从 main 分支根目录发布。在本目录用 Python 3.9 或更高版本执行 `python3 Source-Code/build.py` 重建页面，执行 `python3 -m http.server 8000` 后访问 [本地首页](http://localhost:8000/)。
 """)

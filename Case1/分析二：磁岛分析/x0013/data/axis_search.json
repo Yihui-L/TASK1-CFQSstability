@@ -1,0 +1,76 @@
+{
+  "method": "Symmetry-line scan at phi=0 for a single field period, half-return Z=0, followed by full-return closure below 1e-8 m. Finite-difference derivative step 4e-6. Candidate roots do not by themselves identify a magnetic axis.",
+  "seed_u_rad": [
+    0.0,
+    3.141592653589793
+  ],
+  "seed_rho_start": 0.005208433333333333,
+  "seed_rho_stop_exclusive": 0.23,
+  "seed_rho_step": 0.00025,
+  "results_by_steps": {
+    "512": [
+      {
+        "seed_rho": 0.02455300259627775,
+        "u_rad": 0.0,
+        "closure_m": 2.6981661880220373e-11,
+        "max_separation_from_fit_m": 0.0036949817464813676,
+        "max_separation_from_DESC_m": 0.002756871199293619,
+        "min_rho_64cuts": 0.005974479477467581,
+        "residue": 0.30204407848759063,
+        "det": 1.0031601680806992
+      },
+      {
+        "seed_rho": 0.03357406667860807,
+        "u_rad": 0.0,
+        "closure_m": 1.733066609100297e-13,
+        "max_separation_from_fit_m": 0.005416079160132287,
+        "max_separation_from_DESC_m": 0.003871199035958774,
+        "min_rho_64cuts": 0.013798962731297592,
+        "residue": -9.420908392285126,
+        "det": 0.9987513345814251
+      },
+      {
+        "seed_rho": 0.02970303580727522,
+        "u_rad": 3.141592653589793,
+        "closure_m": 2.9080038973240053e-13,
+        "max_separation_from_fit_m": 0.0034723442882423658,
+        "max_separation_from_DESC_m": 0.005026429211207127,
+        "min_rho_64cuts": 0.018208715232619983,
+        "residue": -3.8134389866034644,
+        "det": 0.999946456527377
+      }
+    ],
+    "1024": [
+      {
+        "seed_rho": 0.024553002885959394,
+        "u_rad": 0.0,
+        "closure_m": 8.762842407438946e-13,
+        "max_separation_from_fit_m": 0.003694981701492942,
+        "max_separation_from_DESC_m": 0.0027568711168452944,
+        "min_rho_64cuts": 0.005974479444877154,
+        "residue": 0.3014167610516004,
+        "det": 1.0015619805140594
+      },
+      {
+        "seed_rho": 0.0335740661848425,
+        "u_rad": 0.0,
+        "closure_m": 1.6089380402961537e-14,
+        "max_separation_from_fit_m": 0.0054160789309655065,
+        "max_separation_from_DESC_m": 0.003871198858482799,
+        "min_rho_64cuts": 0.01379896194454987,
+        "residue": -9.416889682545111,
+        "det": 0.9965509094582325
+      },
+      {
+        "seed_rho": 0.029703035831266347,
+        "u_rad": 3.141592653589793,
+        "closure_m": 2.1689501327304674e-14,
+        "max_separation_from_fit_m": 0.0034723443014686483,
+        "max_separation_from_DESC_m": 0.00502642922131477,
+        "min_rho_64cuts": 0.018208715271902775,
+        "residue": -3.812920376109181,
+        "det": 0.9999464763165546
+      }
+    ]
+  }
+}

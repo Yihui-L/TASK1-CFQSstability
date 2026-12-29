@@ -1,0 +1,56 @@
+{
+  "method": "Symmetry-line scan at phi=0 for a single field period, half-return Z=0, followed by full-return closure below 1e-8 m. Finite-difference derivative step 4e-6. Candidate roots do not by themselves identify a magnetic axis.",
+  "seed_u_rad": [
+    0.0,
+    3.141592653589793
+  ],
+  "seed_rho_start": 0.005208433333333333,
+  "seed_rho_stop_exclusive": 0.23,
+  "seed_rho_step": 0.00025,
+  "results_by_steps": {
+    "512": [
+      {
+        "seed_rho": 0.030182168533699778,
+        "u_rad": 0.0,
+        "closure_m": 1.9895382850802137e-13,
+        "max_separation_from_fit_m": 0.0035996223926487714,
+        "max_separation_from_DESC_m": 0.0037834983189932786,
+        "min_rho_64cuts": 0.012543510101054426,
+        "residue": -4.116804162921201,
+        "det": 0.9999162244879257
+      },
+      {
+        "seed_rho": 0.023090112521348714,
+        "u_rad": 3.141592653589793,
+        "closure_m": 6.418757311141365e-13,
+        "max_separation_from_fit_m": 0.004126497558456647,
+        "max_separation_from_DESC_m": 0.004151727289326224,
+        "min_rho_64cuts": 0.014821789562127917,
+        "residue": -6.900842262752735,
+        "det": 0.9994519966574669
+      }
+    ],
+    "1024": [
+      {
+        "seed_rho": 0.030182166854719823,
+        "u_rad": 0.0,
+        "closure_m": 1.57373536013791e-14,
+        "max_separation_from_fit_m": 0.0035996215285279964,
+        "max_separation_from_DESC_m": 0.003783498013333229,
+        "min_rho_64cuts": 0.012543507013916221,
+        "residue": -4.115197766381016,
+        "det": 0.9983982298813507
+      },
+      {
+        "seed_rho": 0.023090112522184795,
+        "u_rad": 3.141592653589793,
+        "closure_m": 3.6528205033704857e-14,
+        "max_separation_from_fit_m": 0.004126497556904998,
+        "max_separation_from_DESC_m": 0.004151727288306706,
+        "min_rho_64cuts": 0.014821789558489904,
+        "residue": -6.900793079054713,
+        "det": 0.9991893172902202
+      }
+    ]
+  }
+}

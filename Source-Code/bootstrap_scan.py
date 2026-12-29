@@ -132,7 +132,8 @@ def render_bootstrap(g):
                 +' kA，其中最低电流点的离子碰撞率也超过 0.5。这些点仍满足硬约束，但若要求两种碰撞率都在优选区间内，'
                 +f'本组可用的净电流幅值范围缩小至 {min(z["I"] for z in w if .03<=z["nue"]<=.5 and .03<=z["nui"]<=.5):.3f}–{hi["I"]:.3f} kA。'))
     rational = g.para(f'在 0.2 ≤ ρ ≤ 0.9 内，全部入选平衡的 |ι| 介于 {min(v["ionu"][0] for v in w):.5f} 和 {max(v["ionu"][1] for v in w):.5f} 之间，'
-                      '仍经过 8/15 和 6/11。要判断磁岛宽度，还需磁场拓扑分析。')
+                      '仍经过 8/15 和 6/11。可在'+g.link(g.CURRENT_ISLANDS,'分析二的磁岛分析','#islands')+
+                      '中对照 SIESTA 终态的周期轨道和插值复核结果。')
     mean_b2 = o('⟨')+g.sup(m('B'),d(2))+o('⟩')
     def derivative(expr):
         return g.sup(expr,o('′'))

@@ -16,6 +16,7 @@
 | [Case1 · 优化结果二：磁岛分析](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E4%BC%98%E5%8C%96%E7%BB%93%E6%9E%9C%E4%BA%8C%EF%BC%9A%E7%A3%81%E5%B2%9B%E5%88%86%E6%9E%90/) | 方法二的 SIESTA 自由边界终态、力残差、剖面和磁岛诊断 |
 | [Case1 · 分析一：优化路径过渡](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%88%86%E6%9E%90%E4%B8%80%EF%BC%9A%E4%BC%98%E5%8C%96%E8%B7%AF%E5%BE%84%E8%BF%87%E6%B8%A1/) | 从参考平衡过渡到方法二终态，追踪气球模由不稳定转为稳定的区间。 |
 | [Case1 · 分析二：自举电流分析](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%88%86%E6%9E%90%E4%BA%8C%EF%BC%9A%E8%87%AA%E4%B8%BE%E7%94%B5%E6%B5%81%E5%88%86%E6%9E%90/) | 固定参考平衡的压强剖面，改变温度与密度之比，在仍有局部失稳的平衡间比较自举电流与气球模。 |
+| [Case1 · 分析二：磁岛分析](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%88%86%E6%9E%90%E4%BA%8C%EF%BC%9A%E7%A3%81%E5%B2%9B%E5%88%86%E6%9E%90/) | 沿用分析二的自举电流扫描，比较六个平衡与 1.4% 参考点的 SIESTA 力残差、剖面变化和终态磁场拓扑。 |
 | [Case2 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
 | [Case2 · 参考平衡 SIESTA](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/) | [0.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b02/)、[0.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b04/)、[0.6%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b06/)、[0.8%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b08/)、[1.0%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b10/)、[1.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b12/)、[1.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b14/) 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 
@@ -23,12 +24,12 @@ Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐
 
 两种优化均从同一 1.4% DESC 参考平衡出发。Case1 七个参考平衡及两种优化终态均按 [110 面统一网格](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/DESC%E6%95%B0%E5%80%BC%E7%B2%BE%E5%BA%A6/#ballooning) 复核局部理想气球模，只统计 Mercier 判据为正的磁面。参考平衡有 106 个有效面，78 个面出现正值。这 78 个面在两种优化后均保留在有效区间内，本征值全部转负。两种终态的其他有效采样面也未检出正值。
 
-两组磁岛分析各自使用对应的优化平衡与线圈电流。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
+两组优化结果的磁岛分析各自使用对应的平衡与线圈电流。分析二在固定压强的温密扫描中按净环向电流幅值排列，六个工作点独立计算，参考点沿用 [Case1 的 1.4% 结果](https://yihui-l.github.io/TASK1-CFQSstability/Case1/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b14/)。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
 
 Case2 的归一化温度和密度均为 1 − 0.99ρ⁴。按名义比压从低到高排列，芯部密度由 0.756 × 10¹⁹ m⁻³ 逐点升至 2.879 × 10¹⁹ m⁻³。芯部温度由 0.537 keV 逐点升至 0.973 keV。气球模仅在参考平衡求解后评估。七个平衡采用与 Case1 相同的 [110 面统一网格](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/DESC%E6%95%B0%E5%80%BC%E7%B2%BE%E5%BA%A6/#ballooning)，另在 [外侧磁面](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/#outer) 复核峰值与位置。0.2% 至 1.0% 的五个平衡在有效采样面上均未检出正本征值。1.2% 和 1.4% 均出现局部理想气球模失稳。
 
 Case2 七个工作点沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 七组计算均在达到力平衡容差前用完了迭代步数，终态截面用于分析当前磁场。
 
-[数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点和优化方案分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
+[数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 
 [Source-Code](Source-Code/) 保存静态站点生成器、样式、搜索脚本和字体许可。GitHub Pages 从 main 分支根目录发布。在本目录用 Python 3.9 或更高版本执行 `python3 Source-Code/build.py` 重建页面，执行 `python3 -m http.server 8000` 后访问 [本地首页](http://localhost:8000/)。
