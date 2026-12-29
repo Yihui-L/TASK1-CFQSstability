@@ -1,7 +1,5 @@
 /* Reading styles extend the common HINT manual and navigation. */
 .book-toc section{margin-top:.36rem}
-.book-toc ul.book-subtoc{margin-inline-start:1.5rem;border-inline-start:1px solid #9665ad}
-.book-rail .book-toc .book-subtoc a{padding-inline-start:.78rem;word-break:normal}
 .book-pane .chapter .transition-entry{margin:1.2rem 0;font-weight:700}
 .io-index{margin:1.15rem 0 1.65rem;border-block:1px solid #b9cedf;font-size:.96rem}
 .io-row{display:grid;grid-template-columns:6.25rem minmax(0,1fr);gap:.3rem 1.1rem;align-items:baseline;padding:.43rem 0}
@@ -124,8 +122,6 @@ button{font:inherit;cursor:pointer}
  .book-rail .book-toc section:nth-child(n+4){grid-row:2}
  .book-rail .book-toc h2{font-size:.86rem}
  .book-toc li a{font-size:.88rem;line-height:1.5}
- .book-toc ul.book-subtoc{margin-inline-start:.6rem}
- .book-rail .book-toc .book-subtoc a{padding-inline-start:.4rem}
  .book-pane .chapter :is(th,td){padding:.45rem .56rem}
  .book-crumb{font-size:.88rem;gap:.2rem .38rem}
  .book-crumb .repo{font-size:.8rem}

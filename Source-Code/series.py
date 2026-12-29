@@ -166,8 +166,8 @@ def render_series(g, *, validation='', globals_table='', operating='', rational=
         + g.para(_resonance(scans, captions) + '有理面位置不足以判断磁岛宽度。')
         + rational
         + g.h('series-transport','准轴对称性与新经典输运')
-        + plots(('qa','QA 误差 f<sub>B</sub>'), ('ripple','有效波纹度 ε<sub>eff</sub>'))
-        + g.para('QA 误差与有效波纹度采用对数纵轴。有效波纹度的菱形标记为 ρ = 0.30、0.60、1.00 处的加密结果。'
+        + g.transport_plots('series/')
+        + g.para('有效波纹度的菱形标记为 ρ = 0.30、0.60、1.00 处的加密结果。'
                  f'三个复核位置上，常规与加密结果的最大相对差为 {max(v["ripple_refinement_pct"] for v in scans):.3f}%。')
         + g.h('series-stability','局部稳定性 · Mercier 判据与气球模')
         + plots(('mercier','Mercier 判据'), ('ballooning','无穷大 n 理想气球模最大本征值'))
