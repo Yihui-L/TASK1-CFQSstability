@@ -3,11 +3,13 @@ import sys
 sys.dont_write_bytecode=True
 from siesta import ReferenceScan, render_siesta
 from transition import render_transition
+import ballooning as bal
 from pathlib import Path
 from html import escape as esc, unescape
 from urllib.parse import quote
 import json, re, struct
 
+site_api=sys.modules[__name__]
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://yihui-l.github.io/TASK1-CFQSstability/'
 REPO='https://github.com/Yihui-L/TASK1-CFQSstability'
@@ -43,7 +45,7 @@ def put(path,content):
     target.write_text('\n'.join(line.rstrip() for line in content.strip().splitlines())+'\n',encoding='utf8')
 def crossings(values):
     return '  '.join(f'{x:.5f}' for x in values) or '—'
-def check_column(aa,bb,v,check_resonances=False):
+def check_column(aa,bb,v,check_resonances=False,grid_size=41):
     assert len(aa)==20 and len(bb)==22
     assert float(aa[0])==float(bb[0])==v['nominal_beta_pct']
     assert bb[13]==f"{v['min_mid']:.4f}–{v['max_mid']:.4f}"
@@ -55,7 +57,8 @@ def check_column(aa,bb,v,check_resonances=False):
         if check_resonances:
             assert all(x<.2 or x>.9 for x in roots)
             assert not v['min_mid']<=4/den<=v['max_mid']
-    assert 0<=v['unstable']==len(v['rho_unstable'])<=v['visible']<=41
+    assert v.get('grid_size',41)==grid_size
+    assert 0<=v['unstable']==len(v['rho_unstable'])<=v['visible']<=grid_size
     assert (v['peak_lambda']>0)==bool(v['unstable'])
     assert max(float(aa[j]) for j in (18,19))<=v['redl_81_and_161_max_pct']+1e-10
 
@@ -65,10 +68,14 @@ def reference_data(path):
     assert [f'{float(x):.1f}%' for x in aa[0]]==bms
     assert [v['nominal_beta_pct'] for v in scans]==list(map(float,aa[0]))
     for col_a,col_b,v in zip(zip(*aa),zip(*bb),scans):
-        check_column(col_a,col_b,v,check_resonances=True)
+        check_column(col_a,col_b,v,check_resonances=True,grid_size=110 if path==D else 41)
     return aa,bb,scans
 
 a,b,scan=reference_data(D)
+ref_spectra=read(D+'/ballooning.json')
+assert [x['case'] for x in ref_spectra]==['b%02d'%i for i in range(2,15,2)]
+for curve,stats in zip(ref_spectra,scan):
+    bal.check_spectrum(curve,stats)
 for row_data in (a[1],b[17],b[18]):
     assert all(float(x)<float(y) for x,y in zip(row_data,row_data[1:]))
 case2_reference=reference_data(D2)
@@ -92,11 +99,15 @@ SIESTA_ROOTS=(I,I2,*ISLANDS.values())
 
 def method_data(path):
     data=read(path+'/result.json')
-    check_column(data['a'],data['b'],data['scan'])
+    check_column(data['a'],data['b'],data['scan'],grid_size=110)
     assert data['scan']['nominal_beta_pct']==scan[-1]['nominal_beta_pct']==1.4
     assert all(abs(float(data[k])-.01)<1e-8 for k in ('eta_n','eta_T'))
     extra=data['checks']=read(path+'/checks.json')
     q=data['scan']
+    curve=data['spectrum']=read(path+'/ballooning.json')
+    assert curve['case']==('M1' if path==O1 else 'M2')
+    bal.check_spectrum(curve,q)
+    bal.compare_surfaces(ref_spectra[-1],curve,extra)
     refcheck=extra['line_refinement']
     assert refcheck['num_zeta']==24001 and refcheck['zeta0_points']==33
     assert len(refcheck['rho'])==18 and max(refcheck['lambda_subset'])<0
@@ -106,10 +117,6 @@ def method_data(path):
     assert all(.2<=x<=.9 for rs in extra['mid_crossings'].values() for x in rs)
     assert set(extra['mid_crossings'])=={'8/15','6/11'}
     assert all(abs(x-y)<1e-11 for x,y in zip(extra['profile_ratios'],(.01,.01,.0001)))
-    assert len(extra['reference_unstable_rho'])==len(scan[-1]['rho_unstable']) and all(abs(r-s)<1e-12 for r,s in zip(extra['reference_unstable_rho'],scan[-1]['rho_unstable']))
-    assert extra['valid_after']==len(extra['lambda_optimized'])==scan[-1]['unstable']
-    assert max(extra['lambda_optimized'])<=q['peak_lambda']<=extra['lambda_all_max']<0
-    assert abs(max(extra['lambda_reference'])-scan[-1]['peak_lambda'])<1e-12
     assert q['redl_81_and_161_max_pct']<=.45
     assert all(max(extra['boundary_max_pct'][g])<1. for g in ('128','192'))
     assert max(float(data['a'][7]),1000*extra['force43'])<1
@@ -117,6 +124,7 @@ def method_data(path):
         assert all(abs(float(data['b'][j])-float(b[j][-1]))<1e-8 for j in (17,18))
     return data
 results={path:method_data(path) for path in METHODS}
+bal.check_transition(read(TRANSITION+'/path.json'),ref_spectra[-1],results[O2]['spectrum'])
 
 def link(path,label=None,frag=''):
     title=label or TITLES.get(path,path)
@@ -238,8 +246,8 @@ def precision():
     bn=low(mi('r'),mi('n'))+E+frac(absval(n+mo('⋅')+Bo),absval(Bo))
     pt=low(mi('r'),mi('P'))+E+frac(absval(Tt+minus+sup(absval(Bo),mn(2))),Tt)
     amp=low(mi('r'),mi('K'))+E+frac(absval(mu+K+minus+n+mo('×')+br(Bo+minus+Bi)),absval(Bi))
-    return (para('Case1 至 Case6 共用以下精度和验收方法。基准环境为官方 DESC 0.17.4 与 JAX 双精度。平衡求解、优化目标的离散以及最终复核分别指定网格，避免把谱阶数当成采样点数。')
-      +toc(('eq','平衡与面电流'),('residual','四项残差'),('redl','自举电流'),('post','剖面与稳定性'))
+    return (para('以下为 Case1 至 Case6 的统一精度和验收方法。已发布的历史计算以各结果页标明的采样数为准。基准环境为官方 DESC 0.17.4 与 JAX 双精度。平衡求解、优化目标的离散以及最终复核分别指定网格，避免把谱阶数当成采样点数。')
+      +toc(('eq','平衡与面电流'),('residual','四项残差'),('redl','自举电流'),('post','剖面与稳定性'),('ballooning','气球模复核'))
       +h('eq','平衡与面电流势')
       +para('固定 CFQS 线圈的形状和位置，联合调整线圈电流、LCFS、总环向磁通、等离子体电流剖面和面电流势。每组参考平衡保持温密剖面形状，改变轴值以匹配目标体平均比压。')
       +grid(['对象','计算设置','复核或加密'],[
@@ -275,12 +283,10 @@ def precision():
        ['QA 误差 f<sub>B</sub>','ρ = 0.05, 0.10, …, 1','Boozer 谱 M<sub>B</sub> = N<sub>B</sub> = 40，角分辨率 80。选 ρ = 0.30、0.60、1.00，用 48 阶谱和角分辨率 96 复核。'],
        ['有效波纹度 ε<sub>eff</sub>','与 QA 相同的 20 面','<code>effective ripple</code>，在相同三个磁面采用下表加密值。'],
        ['Mercier 判据','201 面','首面为 ρ = 0.0025，随后从 0.005 到 1，间隔 0.005。M = N = 64。'],
-       ['局部理想气球模','41 面','首面为 ρ = 0.01，随后从 0.025 到 1，间隔 0.025。使用 <code>ideal ballooning lambda</code>。']],'后处理精度')
+       ['局部理想气球模','110 面','三组径向网格合并去重。另在相同位置计算 Mercier 判据，单独复核窄峰。']],'后处理精度')
       +sub('有效波纹度的积分分辨率')
       +grid(['网格','场周期数','Y<sub>B</sub>','场线数','俯仰参数点数','积分点数','磁井容量'],[['常规','132','640','16','145','96','320'],['加密','176','768','24','177','112','448']],'有效波纹度',True)
-      +sub('气球模的本征值与符号')
-      +para('每面选取 32 个场线标签 α ∈ [0, 2π) 和 33 个偏移角 ζ₀ ∈ [−π/2, π/2]。沿场线在 ζ ∈ [−40π, 40π] 取 16 001 个点。对每一组取最大本征值，再对所有标签与偏移角取最大值。')
-      +para('沿用 DESC 的符号，λ<sub>max</sub> &gt; 0 表示局部失稳。仅在 D<sub>Mercier</sub> &gt; 0 的采样面绘制气球模结果，空白区不能据此判稳。'))
+      +bal.standard(site_api))
 
 def calibration():
     cf=[['VMEC 自由边界','≈ 2.0 × 10⁻²','0.619073','1.311412','0.782818'],
@@ -368,6 +374,16 @@ def method_summary():
     return grid(['指标',link(D,'参考平衡','#stability'),link(O1,'方法一'),link(O2,'方法二')],
                 list(zip(names,ref,series(O1),series(O2))),'Case1 气球模优化对比',True)
 
+def case1_outcome():
+    first=scan[-1]
+    count=first['unstable']
+    if all(d['checks']['valid_after']==count and max(d['checks']['lambda_optimized'])<0
+           and d['scan']['unstable']==0 for d in results.values()):
+        return (f"参考平衡有 {first['visible']} 个有效面，{count} 个面出现正值。"
+                f"这 {count} 个面在两种优化后均保留在有效区间内，本征值全部转负。"
+                "两种终态的其他有效采样面也未检出正值。")
+    return '各终态按各自的 Mercier 有效面判断，原失稳区域的对应关系见各方法的复核表。'
+
 def case1():
     return (para('Case1 的参考剖面取 k = 1、q = 1、η = 0.01。温度和密度都按 1 − 0.99ρ² 变化，总压强形状为 (1 − 0.99ρ²)²。')
        +h('desc','参考平衡 DESC')
@@ -376,10 +392,12 @@ def case1():
        +directory([(D,'查看温密变化、有理面筛查、平衡参数、线圈电流、残差与九项径向剖面。')])
        +h('siesta','参考平衡 SIESTA')+directory([(I,'按名义体平均比压选择工作点。'+siesta1.label+' 采用同一真空室几何。各点分别给出残差、剖面与终态磁场拓扑。')])
        +h('optimization','1.4% 比压下的气球模优化与磁岛分析')
-       +para('两种方法分别从同一个 DESC 参考平衡出发。该平衡在 ρ = 0.500–0.725 有 10 个采样面的局部气球模本征值为正。两项优化的区别在于是否允许调整密度和温度剖面。')
+       +para('两种方法从同一个 DESC 参考平衡出发。方法一固定温密剖面，方法二允许调整剖面。下表采用相同的 110 面径向网格，仅统计 Mercier 判据为正的磁面。')
        +directory(OPTIMIZATIONS.items())
        +method_summary()
-       +para('有效面取 Mercier 判据为正的采样面，中间区域指 0.2 ≤ ρ ≤ 0.9。两种方法都保留了原先失稳的 10 个有效面，其局部理想气球模本征值均转负。方法一同时调整了等离子体电流与总磁通，不能将致稳效果单独归因于边界形变。'))
+       +para('中间区域指 0.2 ≤ ρ ≤ 0.9。'+case1_outcome())
+       +bal.overview(site_api,ref_spectra[-1],[results[k]['spectrum'] for k in (O1,O2)])
+       +para('加密网格集中在参考平衡的失稳区内，面数占比不能直接衡量径向宽度。方法一同时调整了等离子体电流与总磁通，不能将致稳效果单独归因于边界形变。'))
 
 def desc_tables(aa,bb,scans):
     """Share column units and precision across the scan and two-point comparisons."""
@@ -394,7 +412,7 @@ def desc_tables(aa,bb,scans):
     stability=[[str(v['visible']) for v in scans],[str(v['unstable']) for v in scans],
                [v['peak_lambda']*1e3 for v in scans],[v['rho_peak_lambda'] for v in scans]]
     stability_rows=[(0,'有效面数',None),(1,'不稳定面数',None),
-                    (2,'λ<sub>max</sub> 峰值 (10⁻³)','.5f'),(3,'峰值处 ρ','.3f')]
+                    (2,'λ<sub>max</sub> 峰值 (10⁻³)','.5f'),(3,'峰值处 ρ','.5f' if scans[0].get('grid_size')==110 else '.3f')]
     groups=['MC1','MC2','MC3','MC4','TFC10','TFC32','TFC70','IVPFC1','IVPFC2','OVPFC3']
     currents=[(i+1,g+' (kA)','+.4f') for i,g in enumerate(groups)]+[(11,'G<sub>sheet</sub> (A)','+.3f')]
     iota=[(12,'全域 max |ι|','.6f'),(13,'中间区域 |ι|',None),(14,'ρ，|ι| = 4/10',None),(15,'ρ，|ι| = 4/9',None),(16,'ρ，|ι| = 4/8',None),(22,'ρ，|ι| = 4/7',None)]
@@ -415,7 +433,7 @@ def desc():
         crossing='七个工作点都在 0.2 ≤ ρ ≤ 0.9 内避开 4/10、4/9、4/8 和 4/7。最接近这四条共振的是 1.0% 点，|ι| 最大值约为 0.49773，距 4/8 约 0.00227。该差值衡量旋转变换的间隔，不能据此推断磁岛宽度。',
         limits='若固定 ρ 处的 |ι| 随比压连续变化，则在上述中间区域内，从 0.2% 到 0.4% 必须经过 4/9，从 1.0% 到 1.2% 必须经过 4/8。离散点的筛查无法保证整个升压过程无岛。',
         current_note='实线为平衡的环向体电流密度，虚线为 QA–Redl 结果。轴处 I(0) = I′(0) = 0，薄壳平均体电流密度仍可有限。0.4% 至 1.4% 的六个工作点在最外层与 Redl 局部反号。以各自平衡的体电流密度峰值归一化，边缘差值最大约 3.4%，出现在 1.0% 点。LCFS 面电流密度 K 的单位为 A/m，另由面电流势计算。',
-        stability='每点采样 41 个磁面，表中仅统计 Mercier 判据为正的有效面。0.2% 至 1.2% 的有效面中未检出正本征值。1.4% 平衡的 37 个有效面中有 10 个出现正值，分布在 ρ = 0.500–0.725，峰值为 8.46 × 10⁻⁴，位于 ρ = 0.625。七点的温密比例和线圈电流各不相同，不能据此确定唯一的临界比压。')
+        stability=bal.reference_summary(ref_spectra))
 
 def reference_page(tables,*,intro,heading,trend,range_note,residual,currents,collisions,
                    crossing,limits,current_note,stability,method_note='',ripple_note=''):
@@ -463,7 +481,8 @@ def reference_page(tables,*,intro,heading,trend,range_note,residual,currents,col
      +gallery(('mercier','Mercier 判据'),('ballooning','无穷大 n 理想气球模最大本征值'))
      +para('Mercier 纵轴为对称对数刻度。气球模图只显示 D<sub>Mercier</sub> &gt; 0 的采样面，正、负半轴分别采用线性刻度。λ<sub>max</sub> &gt; 0 表示局部不稳定。')
      +matrix(*tables['stability'])
-     +para(stability))
+     +para(stability)
+     +(bal.reference_checks(site_api,ref_spectra) if here==D else ''))
 
 def case2():
     _,bb,_=case2_reference
@@ -559,7 +578,6 @@ def optimization():
     checks=data['checks']
     detail=checks['line_refinement']
     fixed=here==O1
-    peak=max(checks['lambda_optimized'])
     qa0,qa1=checks['QA_edge']
     delta=(qa1/qa0-1)*100
     change='上升' if delta>0 else '下降'
@@ -591,16 +609,24 @@ def optimization():
                '<strong>自由边界与自举电流。</strong>用 DESC 的 <code>ForceBalance</code> 约束体内力平衡，按 <code>BoundaryError</code> 默认归一化处理法向磁场、总压和面电流的安培定律残差。要求自举电流满足 QA–Redl 自洽条件。',
                '<strong>旋转变换与气球模。</strong>全域要求 |ι| &lt; 1，且在 0.2 ≤ ρ ≤ 0.9 内保持 4/8 &lt; |ι| &lt; 4/7。针对参考平衡失稳区内的代表磁面优化局部理想气球模，目标为 λ<sub>max</sub> ≤ 0。',
                '<strong>次要目标。</strong>尽量扩大 Mercier 判据为正的区间并降低准轴对称（QA）误差。有效波纹度只在后处理中计算。')
-        +para('参考平衡的 10 个失稳面均在 α = 0、ζ₀ = 0 处取到最大本征值。优化时在这组参数下，选取 ρ = 0.500、0.550、0.625、0.675 和 0.725 计算梯度。每次试步在 0.475 至 0.775 的 13 个磁面检查，沿磁力线从 −12π 到 12π 取 4 800 点。')
+        +para('原优化根据 41 面网格选点。当时检出的 10 个失稳面均在 α = 0、ζ₀ = 0 处取到最大本征值。优化时在这组参数下，选取 ρ = 0.500、0.550、0.625、0.675 和 0.725 计算梯度。每次试步在 0.475 至 0.775 的 13 个磁面检查，沿磁力线从 −12π 到 12π 取 4 800 点。')
         +h('stability','局部理想气球模与 Mercier 判据')
-        +para('按'+link(P,'统一的径向和场线网格','#post')+'复核。气球模在 41 个径向位置采样，各平衡分别只统计 D<sub>Mercier</sub> &gt; 0 的有效面。λ<sub>max</sub> &gt; 0 表示该面局部失稳。')
+        +para('按'+link(P,'统一的径向和场线网格','#ballooning')+'复核。气球模在 110 个径向位置采样，各平衡分别只统计 D<sub>Mercier</sub> &gt; 0 的有效面。λ<sub>max</sub> &gt; 0 表示该面局部失稳。')
         +compare('stability')
-        +note(f'原先失稳的 10 个磁面在优化后仍满足 Mercier 判据，气球模本征值全部转负。这 10 个面中，最大本征值由 8.46 × 10⁻⁴ 降至 −{abs(peak)*1e5:.2f} × 10⁻⁵。')
-        +para('上表取各自全部有效面中的峰值。两次统计使用相同的 41 个径向位置、32 个场线标签和 33 个偏移角，沿场线从 −40π 到 40π 取 16 001 点。')
+        +bal.common_note(site_api,checks)
+        +para('上表在各平衡的全部有效面中取最大值。参考平衡的正值采样范围为 ρ = ' +
+              bal.spans(scan[-1]['rho_unstable']) + '。' +
+              (label+'在有效采样面上均未检出正值。' if not data['scan']['unstable']
+               else label+'的正值采样范围为 ρ = '+bal.spans(data['scan']['rho_unstable'])+'。'))
         +gallery(('ballooning','局部理想气球模最大本征值'),('mercier','Mercier 判据'))
         +para('气球模图在零线上下分别使用线性刻度，圆点为采样位置。Mercier 图使用对称对数刻度。')
-        +sub('沿场线加密复核')
-        +para(f"保持场线长度不变，将沿线采样加密至 24 001 点。在 18 个径向位置抽查 {len(detail['alpha_index'])} 个场线标签和 33 个偏移角，覆盖原失稳区的相邻磁面中点。抽查本征值均为负。")
+        +('' if fixed else para('本图的参考平衡和方法二终态分别对应'+link(TRANSITION,'分析一','#sign')+
+                              '的 ξ = 0 和 ξ = 1。两端的 110 个本征值和逐面 Mercier 筛选结果完全一致。各图纵轴范围随所画曲线调整。'))
+        +bal.focus_table(site_api,[ref_spectra[-1],data['spectrum']],['参考平衡',label])
+        +(bal.window_table(site_api,data['spectrum'],label) if fixed else '')
+        +bal.data_link(site_api)
+        +sub('原优化终态的沿场抽查记录')
+        +para(f"原优化另有一组沿场抽查。保持场线长度不变，将沿线采样加密至 24 001 点。在 18 个径向位置抽查 {len(detail['alpha_index'])} 个场线标签和 33 个偏移角，覆盖原失稳区的相邻磁面中点。抽查本征值均为负。")
         +grid(['ρ','16 001 点（10⁻⁶）','24 001 点（10⁻⁶）'],
               [[f'{r:.3f}',f'{x*1e6:.3f}'.replace('-','−'),f'{y*1e6:.3f}'.replace('-','−')] for r,x,y in
               zip(detail['rho_check'],detail['initial'],detail['refined'])],
@@ -752,7 +778,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
-两种优化均从同一 1.4% DESC 参考平衡出发。气球模统计仅计入 Mercier 判据为正的采样面。参考平衡的 37 个有效面中，10 个磁面的局部理想气球模本征值为正。这 10 个磁面在两种优化后均保留在有效区间内，且本征值全部转负。
+两种优化均从同一 1.4% DESC 参考平衡出发。Case1 七个参考平衡及两种优化终态均按 [110 面统一网格]({url(P)}#ballooning) 复核局部理想气球模，只统计 Mercier 判据为正的磁面。{case1_outcome()}
 
 两组磁岛分析各自使用对应的优化平衡与线圈电流。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
 
