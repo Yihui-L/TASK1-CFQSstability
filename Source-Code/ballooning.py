@@ -1,9 +1,10 @@
-"""Case1 local ideal ballooning. Validate the saved spectra before building any table."""
+"""Local ideal ballooning. Validate the saved spectra before building any table."""
 import math
 
 BASE = {0.01, *(i / 40 for i in range(1, 41))}
 GRID = sorted(BASE | {i / 160 for i in range(80, 121)} | {i / 2000 for i in range(1060, 1101)})
 FOCUS = ('40_16001', '40_32001', '80_32001', 'local')
+OUTER = [i / 160 for i in range(120, 161)]
 
 
 def check_spectrum(data, scan):
@@ -69,11 +70,11 @@ def scaled(x):
     return f'{1e6*x:+.3f}'.replace('-', '−')
 
 
-def spans(positive):
+def spans(positive, grid=GRID):
     intervals = []
-    for i, r in enumerate(GRID):
+    for i, r in enumerate(grid):
         if r in positive:
-            if i and GRID[i-1] in positive:
+            if i and grid[i-1] in positive:
                 intervals[-1][1] = r
             else:
                 intervals.append([r, r])
@@ -102,7 +103,7 @@ def standard(g):
             + g.note('不稳定面数取决于采样密度，不能用它代替失稳区宽度。报告正值采样范围时保留间断。固定窗口之外若出现可疑窄峰，应在实际峰位另行复核。已有结果按各页注明的网格解读。'))
 
 
-def focus_table(g, profiles, labels):
+def focus_table(g, profiles, labels, section=None):
     rows = []
     for item, label in zip(profiles, labels):
         checks = item['focus']
@@ -110,7 +111,7 @@ def focus_table(g, profiles, labels):
         angle = checks['local']
         rows.append([label, *values, fmt(angle['at']) if angle['visible'] else '—'])
     missing = any('—' in row for row in rows)
-    return (g.sub('局部窗口的分辨率复核')
+    return ((g.h(section, '局部窗口的分辨率复核') if section else g.sub('局部窗口的分辨率复核'))
             + g.para('以下仅列 ρ ≈ 0.538 附近的局部最大值，单位为 10⁻⁶。前三列在 0.535 至 0.541 范围内取 α = ζ₀ = 0。最后一组在各自局部最大值附近加密径向点和角度。')
             + g.grid(['平衡', '±40π<br>16 001 点', '±40π<br>32 001 点', '±80π<br>32 001 点',
                       '角度加密<br>±40π，32 001 点', '角度加密<br>峰值 ρ'], rows,
@@ -192,3 +193,130 @@ def window_table(g, item, label):
                      "这一处在固定的局部复核窗口之外。针对该磁面附近的弱剪切区，再以 Δρ = 0.0001 单独扫描。")
             + g.grid(['检查项', 'ρ 范围', '峰值 ρ', '局部峰值（10⁻⁶）'], rows, label+'的补充扫描', True)
             + g.para('前三行取 α = ζ₀ = 0。最后一行取 9 × 9 组局部角度。表中的局部峰值与 110 面全角度扫描分开统计。'))
+
+
+def check_outer(curve):
+    out = curve['outer']
+    assert out['rho'] == OUTER and len(OUTER) == 41
+    assert out['repeated_max_abs'] <= 5e-13
+    for field in ('D_Mercier', 'lambda_max', 'shear', 'iota'):
+        assert len(out[field]) == len(OUTER) and all(map(math.isfinite, out[field]))
+    for field, count in [('alpha_index', 32), ('zeta0_index', 33)]:
+        assert len(out[field]) == len(OUTER) and all(i in range(count) for i in out[field])
+    common = set(GRID) & set(OUTER)
+    assert len(common) == 11
+    for r in common:
+        i, j = GRID.index(r), OUTER.index(r)
+        assert abs(curve['lambda_max'][i] - out['lambda_max'][j]) <= 5e-13
+        assert (curve['D_Mercier'][i] > 0) == (out['D_Mercier'][j] > 0)
+    y, stats = out['lambda_max'], out['summary']
+    valid = [j for j, d in enumerate(out['D_Mercier']) if d > 0]
+    pos = [OUTER[j] for j in valid if y[j] > 0]
+    peak = max(valid, key=y.__getitem__)
+    assert (stats['visible'], stats['unstable']) == (len(valid), len(pos))
+    assert stats['rho_unstable'] == pos
+    assert stats['rho_peak_lambda'] == OUTER[peak] and stats['peak_lambda'] == y[peak]
+    if curve['case'] in ('b12', 'b14'):
+        check = out['line_checks']
+        inner = (.78125, .7875) if curve['case']=='b12' else (.725, .73125)
+        assert check['rho'] == sorted({OUTER[peak], *inner, .875, .9, .90625, .93125, .9375})
+        for stage in FOCUS[:3]:
+            sample = check['tests'][stage]
+            assert len(sample['peak']) == len(check['rho']) == len(sample['zero_angle'])
+            for j, r in enumerate(check['rho']):
+                base = out if r in OUTER else curve
+                idx = base['rho'].index(r)
+                assert base['D_Mercier'][idx] > 0
+                peak_value = sample['peak'][j]
+                assert math.isfinite(peak_value) and math.isfinite(sample['zero_angle'][j])
+                assert peak_value >= sample['zero_angle'][j]
+                if stage == '40_16001':
+                    assert abs(peak_value - base['lambda_max'][idx]) <= 5e-13
+
+
+def case2_sign(profiles):
+    primary = [d['summary']['unstable'] > 0 for d in profiles]
+    outer = [d['outer']['summary']['unstable'] > 0 for d in profiles]
+    if primary == outer == [False]*5 + [True]*2:
+        return ('0.2% 至 1.0% 的五个平衡在有效采样面上均未检出正本征值。'
+                '1.2% 和 1.4% 均出现局部理想气球模失稳。')
+    return '各比压点按 Mercier 判据为正的采样面分别统计。'
+
+
+def case2_overview(g, profiles):
+    def counts(stats):
+        return f"{stats['unstable']} / {stats['visible']}"
+    rows = []
+    for label, d in zip(g.bms, profiles):
+        base, main = d['base'], d['summary']
+        rows.append([label, counts(base), counts(main), scaled(main['peak_lambda']),
+                     fmt(main['rho_peak_lambda']), spans(main['rho_unstable'])])
+    return (g.para('七个参考平衡均在求解后计算气球模。' + case2_sign(profiles))
+            + g.para('下表对比同一平衡在原 41 面网格和' + g.link(g.P, '统一 110 面网格', '#ballooning') +
+                     '上的结果。面数按“不稳定面数 / 有效面数”列出，仅统计 Mercier 判据为正的磁面。')
+            + g.grid(['名义 ⟨β⟩', '原 41 面', '统一 110 面', '110 面峰值<br>（10⁻⁶）',
+                      '峰值 ρ', '正值采样范围 ρ'], rows, 'Case2 参考平衡的气球模复核', True)
+            + g.para('统一网格在 ρ = 0.50 至 0.75 加密。为分辨更外侧的峰值，另在 ρ = 0.75 至 1 加密。'
+                     + g.link(g.D2, '查看全径向剖面', '#stability') + ' · '
+                     + g.link(g.D2, '查看外侧峰值与正值范围', '#outer') + '。'))
+
+
+def case2_checks(g, profiles):
+    rows = []
+    ranges = []
+    joint = sorted(set(GRID) | set(OUTER))
+    for label, d in zip(g.bms, profiles):
+        s = d['outer']['summary']
+        rows.append([label, f"{s['unstable']} / {s['visible']}", scaled(s['peak_lambda']),
+                     fmt(s['rho_peak_lambda']), spans(s['rho_unstable'], OUTER)])
+        positive = set(s['rho_unstable']) | set(d['summary']['rho_unstable'])
+        if positive:
+            ranges.append(label+' 平衡的正值采样范围为 ρ = '+spans(positive, joint))
+    return (g.para('上表采用' + g.link(g.P, '统一 110 面网格', '#ballooning') +
+                   '。径向采样不均匀，正值面数占比不能直接衡量失稳区宽度。')
+            + g.h('outer', '外侧磁面的气球模峰值')
+            + g.para('原 41 面扫描中，1.2% 和 1.4% 的峰值均位于 ρ = 0.825。该位置超出了统一网格的加密区。'
+                     '因此对七个平衡在 0.75 ≤ ρ ≤ 1 另取 41 个磁面，Δρ = 0.00625。角度、沿场离散及 Mercier 筛选规则保持不变。')
+            + g.gallery(('ballooning-outer', '外侧 41 个磁面上的局部理想气球模最大本征值'), kind='one')
+            + g.grid(['名义 ⟨β⟩', '不稳定面 / 有效面', '外侧峰值（10⁻⁶）', '峰值 ρ', '正值采样范围 ρ'],
+                     rows, '外侧 41 个磁面的独立统计', True)
+            + g.para('每组有 11 个位置与统一网格重合，新增 30 个位置。两套网格单独统计。'
+                     '表中范围以实际检出正值的首、末采样点为界，未插值求解零点。')
+            + (g.note('合并两套网格并去重后，共有 140 个径向位置。沿场取 ±40π、16 001 点时，'
+                      +'，'.join(ranges)+'。') if ranges else '')
+            + outer_lines(g, profiles)
+            + focus_table(g, profiles, g.bms, section='window')
+            + g.para('七个比压点采用同一径向窗口，便于与 Case1 对照。'
+                     '场线长度加倍时，负本征值的绝对值可能明显变化。符号一致不能证明稳定裕度已经收敛。')
+            + data_link(g))
+
+
+def outer_lines(g, profiles):
+    rows = []
+    changes = []
+    for beta, profile in zip(g.bms[-2:], profiles[-2:]):
+        check = profile['outer']['line_checks']
+        tests = check['tests']
+        for j, r in enumerate(check['rho']):
+            zero = tests['40_16001']['zero_angle'][j]
+            peaks = [tests[stage]['peak'][j] for stage in FOCUS[:3]]
+            if min(peaks) <= 0 < max(peaks):
+                changes.append(beta+' 的 ρ = '+fmt(r))
+            rows.append([beta, fmt(r), scaled(zero), *map(scaled, peaks)])
+    selected = profiles[-2]['outer']['line_checks']
+    j = selected['rho'].index(.9)
+    tests = selected['tests']
+    note = ''
+    if tests['40_16001']['zero_angle'][j] < 0 < min(v['peak'][j] for v in tests.values()):
+        note = g.note('1.2% 平衡在 ρ = 0.90 的结果对角度选择敏感。沿场取 ±40π、16 001 点时，'
+                      '只取 α = ζ₀ = 0 会得到负值。扫描全部角度后，三组沿场设置的最大本征值均为正。')
+    sensitivity = ('在'+'、'.join(changes)+' 处，最大本征值的符号随沿场设置改变。'
+                   '这些采样点的判稳仍有数值不确定性。' if changes else
+                   '两组平衡各抽查 8 个磁面，三种沿场设置的最大本征值符号一致。该检查只针对所列位置。')
+    return (g.sub('峰值与变号附近的沿场复核')
+            + g.para('对 1.2% 和 1.4% 平衡，选择峰值位置、正值区两端及区间内的代表磁面。'
+                     '本征值单位为 10⁻⁶。第三列只取 α = ζ₀ = 0，'
+                     '沿场区间为 ±40π，共 16 001 点。后三列对 32 × 33 组角度取最大值。')
+            + g.grid(['名义 ⟨β⟩', 'ρ', 'α = ζ₀ = 0', '±40π<br>16 001 点', '±40π<br>32 001 点',
+                      '±80π<br>32 001 点'], rows, '外侧气球模的角度和沿场分辨率复核', True)
+            + g.para(sensitivity) + note)
