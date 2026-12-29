@@ -112,7 +112,7 @@ def focus_table(g, profiles, labels, section=None):
         rows.append([label, *values, fmt(angle['at']) if angle['visible'] else '—'])
     missing = any('—' in row for row in rows)
     return ((g.h(section, '局部窗口的分辨率复核') if section else g.sub('局部窗口的分辨率复核'))
-            + g.para('以下仅列 ρ ≈ 0.538 附近的局部最大值，单位为 10⁻⁶。前三列在 0.535 至 0.541 范围内取 α = ζ₀ = 0。最后一组在各自局部最大值附近加密径向点和角度。')
+            + g.para('以下仅列 ρ ≈ 0.538 附近的局部最大值，单位为 10⁻⁶。第 2 至第 4 列在 0.535 至 0.541 范围内取 α = ζ₀ = 0。最后一组在各自局部最大值附近加密径向点和角度。')
             + g.grid(['平衡', '±40π<br>16 001 点', '±40π<br>32 001 点', '±80π<br>32 001 点',
                       '角度加密<br>±40π，32 001 点', '角度加密<br>峰值 ρ'], rows,
                      '局部窗口沿场和角度分辨率复核', True)
@@ -133,9 +133,7 @@ def reference_checks(g, profiles):
         sensitivity = g.note('场线长度会影响部分负本征值。1.2% 平衡在上述窗口内保持沿场步长不变，'
                              f'将区间从 ±40π 延长至 ±80π 后，局部最大值从 {scaled(short)} × 10⁻⁶ '
                              f'变为 {scaled(long)} × 10⁻⁶。符号保持为负，其绝对值尚不能用作已收敛的稳定裕度。')
-    return (g.para('各点均采用' + g.link(g.P, '110 面统一网格', '#ballooning') +
-                   '。径向采样不均匀，正值采样点的比例不等于失稳区宽度。')
-            + focus_table(g, profiles, g.bms) + sensitivity
+    return (focus_table(g, profiles, g.bms, section='window') + sensitivity
             + window_table(g, profiles[5], '1.2% 参考平衡') + data_link(g))
 
 
@@ -162,7 +160,7 @@ def overview(g, reference, methods):
                      rows, '两套网格的局部气球模峰值和正值范围', True)
             + g.para('方法二的参考平衡和终态分别对应' +
                      g.link(g.TRANSITION, '优化路径过渡', '#sign') +
-                     '中的 ξ = 0 和 ξ = 1。两端点采用相同的 110 面网格、逐面本征值和 Mercier 筛选条件。'))
+                     '中的 ξ = 0 和 ξ = 1。与各自对应的端点逐面核对，110 个径向位置的本征值和 Mercier 筛选结果均吻合。'))
 
 def reference_summary(profiles):
     positive = []
@@ -272,9 +270,7 @@ def case2_checks(g, profiles):
         positive = set(s['rho_unstable']) | set(d['summary']['rho_unstable'])
         if positive:
             ranges.append(label+' 平衡的正值采样范围为 ρ = '+spans(positive, joint))
-    return (g.para('上表采用' + g.link(g.P, '统一 110 面网格', '#ballooning') +
-                   '。径向采样不均匀，正值面数占比不能直接衡量失稳区宽度。')
-            + g.h('outer', '外侧磁面的气球模峰值')
+    return (g.h('outer', '外侧磁面的气球模峰值')
             + g.para('原 41 面扫描中，1.2% 和 1.4% 的峰值均位于 ρ = 0.825。该位置超出了统一网格的加密区。'
                      '因此对七个平衡在 0.75 ≤ ρ ≤ 1 另取 41 个磁面，Δρ = 0.00625。角度、沿场离散及 Mercier 筛选规则保持不变。')
             + g.gallery(('ballooning-outer', '外侧 41 个磁面上的局部理想气球模最大本征值'), kind='one')

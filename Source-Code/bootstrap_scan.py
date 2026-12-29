@@ -1,5 +1,6 @@
 """Case1, fixed p(rho). Use converged signed currents, never the predictor values."""
 from math import isclose
+from series import data_links, render_series, series_index
 
 
 def _load(g):
@@ -88,16 +89,13 @@ def render_bootstrap(g):
     t = m('t')
     base = txt('ref')
     intro = (
-        g.para('在 Case1 名义 ⟨β⟩ = 1.4% 的'+g.link(g.D,'参考平衡','#stability')+
-               '上固定总压强剖面，改变温度与密度之比。各点独立求解 QA–Redl 自洽的自由边界平衡。')
-        +g.note(f'<strong>取消温密相对 1.2% 参考点的非递减要求后，平行自举驱动对应的电流幅值跨度扩大到原来的 {factor:.2f} 倍。</strong>'
-                f' 平行贡献为 {drive(lo):.3f}–{drive(hi):.3f} kA。计入压强梯度项后，图表采用的净环向电流幅值为 '
-                f'{lo["I"]:.3f}–{hi["I"]:.3f} kA。{len(w)} 个平衡均有局部理想气球模不稳定区。')
-        +g.para(g.link(g.TRANSITION,'分析一','#sign')+'追踪温密剖面形状改变时气球模如何转稳。'
-                '本页比较仍处于不稳定区的平衡，为 M3D-C1 研究自举电流与非线性演化的关系选取初态。')
-        +g.toc(('control','固定压强'), ('currents','电流分解'), ('stability','不稳定区与峰值'),
-               ('local','同一磁面的响应'), ('selection','相同温密的对照'), ('previous','原扫描对照'), ('handoff','非线性对照'),
-               ('series-overview','平衡、截面与剖面')))
+        g.para('以 Case1 名义 ⟨β⟩ = 1.4% 的'+g.link(g.D,'参考平衡','#stability')+
+               '为起点，固定总压强剖面并改变温密比例。自洽自举电流和气球模本征值如何变化？'
+               +g.link(g.TRANSITION,'分析一','#sign')+f'追踪气球模转稳路径。本页比较仍有局部失稳的 {len(w)} 个主扫描平衡，为后续 M3D-C1 研究选取初态。')
+        +series_index(g, inputs=[('control','等压温密组合')],
+                      calculation=[('solve','自由边界求解与选点'),('series-residual','平衡残差')],
+                      analysis=[('currents','电流分解'),('previous','原扫描对照'),('stability','峰值与不稳定区'),
+                                ('local','同一磁面响应'),('selection','同温密对照'),('handoff','M3D-C1 初态')]))
 
     nt = (
         g.h('control','固定总压强，改变温度与密度之比')
@@ -107,22 +105,34 @@ def render_bootstrap(g):
               fn('p',t)+g.E+d(2)+m('e')+sub(m('n'),t)+sub(m('T'),t)+g.E+fn('p',base))
         +g.para(f'n 和 T 的归一化形状均为 1 − 0.99ρ²，T/n 相对参考值变为 t² 倍。轴上总压强为 {data["pressure0_kPa"]:.5f} kPa，'
                 'p(ρ) 和 dp/dρ 保持不变。磁场和体积权重随平衡变化，实际 ⟨β⟩ 以各点求解值为准。')
-        +g.gallery(('operating-window','等压温密组合与原来的工程下限'),('current-response','温度倍率与两种电流幅值'))
-        +g.para('菱形标出原 1.4% 参考平衡。左图方框及虚线标出 1.2% 参考点和原温密下限，曲线旁的数字为 |I<sub>Redl</sub>(1)|，单位为 kA。'
-                '右图浅蓝带为原六点的净环向电流幅值范围。灰色叉号为通过平衡验收的其他候选解，连线只连接主扫描点。')
         +g.para(f'原 1.2% 参考值为 nₑ(0) = {data["n12"]:.5f} × 10¹⁹ m⁻³、Tₑ(0) = {data["T12"]:.6f} keV，'
                 f'对应原来的倍率约束 {data["old_t_min"]:.5f} ≤ t ≤ {data["old_t_max"]:.5f}。'
-                '本次允许芯温、芯密度或弦平均密度低于这组参考值。下表保留相对变化，负数标明放宽限制的代价。')
+                '本次允许芯温、芯密度或弦平均密度低于这组参考值。')
+        +g.para('主扫描采用的温度倍率 t 依次为 '+'、'.join(f'{v["t"]:g}' for v in w)+'。t = 1 时直接沿用原 1.4% 参考平衡。'))
+    solve = (
+        g.h('solve','自由边界求解与扫描点选择')
+        +g.para('先用固定几何下的 Redl 响应估算温密比例。每组新温密都从同一 1.4% 参考平衡出发，'
+                '固定线圈位置与给定的温密，联合调整线圈电流、LCFS、等离子体电流剖面、总环向磁通和面电流势。'
+                '采用官方 DESC 0.17.4 和 BoundaryError 默认归一化。QA 与 Mercier 取低权重。')
+        +g.items('R₀、A、G 相对真空场偏差各不超过 0.15%，体平均比压相对目标偏差不超过 0.8%。',
+                 '要求磁面嵌套，归一化体力残差低于 10⁻³，三项边界残差峰值各低于 1%，Redl 相对误差不超过 0.45%。'
+                 '体力核对 43 和 55 阶求积，边界核对 128² 与 192² 网格，Redl 比较两种权重与两种径向分辨率。',
+                 '中径电子和离子归一化碰撞率均要求在 0.01–1 内，优选 0.03–0.5。采样面最小碰撞率须大于 10⁻⁵，保留 Sudo 密度上限。',
+                 '在 0.2 ≤ ρ ≤ 0.9 内要求 |ι| 避开 4/10、4/9、4/8 和 4/7。')
+        +g.para(f'除复用的参考点外，共有 {len(data["selection"]["trials"])} 个候选平衡通过验收。'
+                '主扫描保留电流两端和参考点，中间点按净环向电流幅值尽可能均匀分布。气球模仅在平衡验收后计算。'))
+    operating = (
+        g.sub('相对 1.2% 参考平衡的温密变化')
+        +g.para('各行代表独立的 1.4% 工作点。变化为负表示低于 1.2% 参考值。')
         +tab(['温度倍率 t','nₑ(0)<br>10¹⁹ m⁻³','Tₑ(0)<br>keV','密度变化<br>%','温度变化<br>%','两条弦平均密度<br>变化较小值 %','ν<sub>∗e</sub><br>ρ = 0.5'],
              [[name(v),num(v['t'],6),num(v['n0'],5),num(v['T0'],6),num(100*(v['n_ratio']-1),2),
                num(100*(v['T_ratio']-1),2),num(100*(min(v['chord_ratio'])-1),2),num(v['nue'],5)] for v in w],
              '温密参数以及相对 1.2% 参考平衡的变化')
-        +g.para('各行代表独立的 1.4% 工作点。低电流端需要较高密度和较低温度，高电流端相反。'
-                '中径电子和离子归一化碰撞率均要求在 0.01–1 内，优选 0.03–0.5。'
-                '保留采样面最小碰撞率大于 10⁻⁵ 和 Sudo 密度上限，按 0.25 MW 吸收功率估算。')
-        +g.para('电子碰撞率超过优选上限的两点为 '+ ' 和 '.join(name(z) for z in w if z['nue'] > .5)
+        +g.para('主扫描低电流端的密度较高、温度较低，高电流端相反。电子碰撞率超过优选上限的两点为 '+ ' 和 '.join(name(z) for z in w if z['nue'] > .5)
                 +' kA，其中最低电流点的离子碰撞率也超过 0.5。这些点仍满足硬约束，但若要求两种碰撞率都在优选区间内，'
                 +f'本组可用的净电流幅值范围缩小至 {min(z["I"] for z in w if .03<=z["nue"]<=.5 and .03<=z["nui"]<=.5):.3f}–{hi["I"]:.3f} kA。'))
+    rational = g.para(f'在 0.2 ≤ ρ ≤ 0.9 内，全部入选平衡的 |ι| 介于 {min(v["ionu"][0] for v in w):.5f} 和 {max(v["ionu"][1] for v in w):.5f} 之间，'
+                      '仍经过 8/15 和 6/11。要判断磁岛宽度，还需磁场拓扑分析。')
     mean_b2 = o('⟨')+g.sup(m('B'),d(2))+o('⟩')
     def derivative(expr):
         return g.sup(expr,o('′'))
@@ -142,19 +152,13 @@ def render_bootstrap(g):
              [[name(v),*[num(v[k]/1000,4) for k in ('par_A','press_A','I_A','eq_A')],
                num(gaps[j-1],4) if j else '—',num(v['redl']*100,4)] for j,v in enumerate(w)],
              '环向电流的重建与自洽误差')
-        +g.para(f'按 |I<sub>Redl</sub>(1)| 递增排列。相邻幅值差为 {min(gaps):.3f}–{max(gaps):.3f} kA，平均 {sum(gaps)/len(gaps):.3f} kA。'
-                '先用固定几何下的 Redl 响应估算温密比例，再根据自洽结果和验收条件取点。参考平衡沿用原始解。')
-        +g.para('从同一 1.4% 参考平衡出发，固定线圈位置与给定的温密，联合调整线圈电流、LCFS、等离子体电流剖面、总环向磁通和面电流势。'
-                '采用官方 DESC 0.17.4 和 BoundaryError 默认归一化。QA 与 Mercier 取低权重。气球模仅在平衡验收后计算。')
-        +g.para('R₀、A、G 相对真空场偏差各不超过 0.15%，体平均比压相对目标偏差不超过 0.8%。'
-                '要求磁面嵌套，归一化体力残差低于 10⁻³，三项边界残差峰值各低于 1%，Redl 相对误差不超过 0.45%。'
-                '体力核对 43 和 55 阶求积，边界核对 128² 与 192² 网格，Redl 比较两种权重与两种径向分辨率。')
+        +g.para(f'按 |I<sub>Redl</sub>(1)| 递增排列。相邻幅值差为 {min(gaps):.3f}–{max(gaps):.3f} kA，平均 {sum(gaps)/len(gaps):.3f} kA。')
+        +g.gallery(('operating-window','等压温密组合与原来的工程下限'),('current-response','温度倍率与两种电流幅值'))
+        +g.para('菱形标出原 1.4% 参考平衡。左图方框及虚线标出 1.2% 参考点和原温密下限，曲线旁的数字为 |I<sub>Redl</sub>(1)|，单位为 kA。'
+                '右图浅蓝带为原六点的净环向电流幅值范围。灰色叉号为通过平衡验收的其他候选解，连线只连接主扫描点。')
         +g.para(f'低、高电流端相比，中径 ν<sub>∗e</sub> 从 {lo["nue"]:.5f} 降至 {hi["nue"]:.5f}，'
                 f'|I<sub>∥</sub>| 增加 {dp:.3f} kA，|I<sub>p′</sub>| 变化 {abs(hi["press_A"]-lo["press_A"]):.1f} A。'
-                '净环向电流的变化主要来自平行驱动项。虽然 p′ 固定，压强项中的平衡电流和磁场仍会变化。')
-        +g.para(f'在 0.2 ≤ ρ ≤ 0.9 内，全部入选平衡的 |ι| 介于 {min(v["ionu"][0] for v in w):.5f} 和 {max(v["ionu"][1] for v in w):.5f} 之间。'
-                '中段避开了 4/10、4/9、4/8 和 4/7，但仍经过 8/15 和 6/11。要判断磁岛宽度，还需磁场拓扑分析。'
-                '四个受约束有理面的交点见<a href="#series-rational">有理面表</a>。'))
+                '净环向电流的变化主要来自平行驱动项。虽然 p′ 固定，压强项中的平衡电流和磁场仍会变化。'))
     turns = [(a,b) for a,b in zip(w,w[1:]) if peak(b)>peak(a)]
     trend = ('峰值随电流幅值逐点降低。' if not turns else
              '峰值随电流幅值增加总体下降，但在'+ '、'.join(
@@ -223,8 +227,7 @@ def render_bootstrap(g):
     max256 = max(abs(m/n-1) for z in col.values() if 'n256' in z for m,n in zip(z['n128'],z['n256']))
     pair = (
         g.h('selection','温密相同，自由边界解的电流可以不同')
-        +g.para(f'除复用的参考点外，共有 {len(sample)} 个候选平衡通过验收。主扫描保留电流两端和参考点，'
-                '中间点按净环向电流幅值尽可能均匀分布。其余候选点只用于说明取点范围，未计入主扫描的统计量。')
+        +g.para('从其余候选解中选取一个与主扫描温密相同的平衡，单独对照。该解未计入主扫描统计量。')
         +g.para(f'在 t = 1.16 时，两次求解取相同的密度和温度，轴值分别为 {same["n0"]:.5f} × 10¹⁹ m⁻³ 和 {same["T0"]:.6f} keV。'
                 '两次均从同一参考平衡出发，使用不同的求积精度、目标权重和步长控制，按同一组条件验收。'
                 '再对这两个平衡单独比较相同 110 个采样点的气球模。')
@@ -257,6 +260,9 @@ def render_bootstrap(g):
                 [['平行驱动贡献',f'{drive(previous[0]):.3f}–{drive(previous[-1]):.3f}',f'{drive(lo):.3f}–{drive(hi):.3f}',num(pp),num(dp),num(factor,2)],
                  ['Redl 净环向电流',f'{previous[0]["I"]:.3f}–{previous[-1]["I"]:.3f}',f'{lo["I"]:.3f}–{hi["I"]:.3f}',num(net0),num(net),num(net/net0,2)]],
                 '两轮扫描的电流范围与跨度',True)
+        +g.note(f'<strong>平行自举驱动对应的电流幅值跨度扩大到原来的 {factor:.2f} 倍。</strong>'
+                f' 平行贡献为 {drive(lo):.3f}–{drive(hi):.3f} kA。计入压强梯度项后，图表采用的净环向电流幅值为 '
+                f'{lo["I"]:.3f}–{hi["I"]:.3f} kA。{len(w)} 个平衡均有局部理想气球模不稳定区。')
         +g.sub('原扫描各点')
         +tab(['温度倍率 t','nₑ(0)<br>10¹⁹ m⁻³','Tₑ(0)<br>keV','|I<sub>∥</sub>|<br>kA','I<sub>eq</sub><br>kA','本征值峰值<br>10⁻⁶'],
              [[num(v['I'])+(' · 参考' if v['case']=='x0000' else ''),num(v['t'],6),num(v['n0'],5),
@@ -267,6 +273,7 @@ def render_bootstrap(g):
         +g.para(f'优先比较低电流端、原参考点和高电流端，分别对应 |I<sub>Redl</sub>(1)| = {lo["I"]:.3f}、{ref["I"]:.3f}、{hi["I"]:.3f} kA。'
                 '其他点可检验端点之间的变化是否连续。建议先在相同网格和耗散设置下检查初始平衡保持与线性阶段，再比较非线性饱和幅度及压强重分布。')
         +g.para('若进一步比较自举电流源项的演化，应在同一初态下对照固定背景电流与自洽更新两种处理，避免重复计入平衡已有的自举电流。'
-                '本页仅包含 DESC 局部理想气球模结果，尚未计算 M3D-C1 线性增长率或非线性饱和。')
-        +g.para('<a href="bootstrap.json">查看温密倍率、电流分解、径向本征值与加密检查数据（JSON）</a>'))
-    return intro+nt+current+response+common+pair+history+next_steps
+                '本页仅包含 DESC 局部理想气球模结果，尚未计算 M3D-C1 线性增长率或非线性饱和。'))
+    return (intro + nt + solve + render_series(g, operating=operating, rational=rational)
+            + current + history + response + common + pair + next_steps
+            + data_links(g, 'bootstrap.json', '温密倍率、电流分解、径向本征值与加密检查'))

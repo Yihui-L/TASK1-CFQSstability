@@ -62,7 +62,29 @@ def _resonance(scans, captions):
     return '在 0.2 ≤ ρ ≤ 0.9 内，各平衡均未检出 |ι| 穿过 4/10、4/9、4/8 或 4/7。'
 
 
-def render_series(g):
+def series_index(g, *, inputs, calculation, analysis):
+    """One index for the whole analysis, including the shared DESC results."""
+    return g.io_index(
+        ('输入', inputs),
+        ('计算', calculation),
+        ('零维参数', [('series-overview', '扫描总览'), ('series-equilibria', '平衡参数'),
+                    ('series-coils', '线圈与面电流'), ('series-operating', '温密与碰撞率')]),
+        ('一维剖面', [('series-profiles', '温密、压强与电流密度'), ('series-rational', '旋转变换与有理面'),
+                    ('series-transport', 'QA 与输运'), ('series-stability', 'Mercier 与气球模')]),
+        ('二维截面', [('series-sections', '磁面与真空场对照')]),
+        ('专项分析', analysis),
+        ('数据', [('series-data', '表格与径向数据')]))
+
+
+def data_links(g, filename, label):
+    return (g.h('series-data', '表格与径向数据')
+            + g.para(f'<a href="{filename}">{label}（JSON）</a>')
+            + g.para('标准图表数据（JSON）　' + ' · '.join(
+                f'<a href="series/{name}.json">{item}</a>' for name, item in
+                [('meta','列标识'), ('table1','平衡与残差'), ('table2','线圈和运行参数'), ('scan','有理面与局部稳定性')])))
+
+
+def render_series(g, *, validation='', globals_table='', operating='', rational=''):
     """Use the same quantities, normalization and units as the reference pages."""
     keys, colors, labels, a, b, scans = _read(g)
     path = g.here == g.TRANSITION
@@ -89,35 +111,32 @@ def render_series(g):
         alt = caption.replace('<sub>Redl</sub>', '_Redl') + ' 的有限比压与真空场磁面'
         fig = g.figure('series/section-' + key, caption, alt)
         sections.append(fig.replace('<figure>', f'<figure id="series-{key}">', 1))
-    subject = ('各列按过渡比例 ξ 排列。ξ = 0 和 ξ = 1 分别沿用参考平衡和方法二优化终态，'
-               '中间点采用给定的温密剖面重新求解自由边界平衡。这里叠加九个平衡，包含 ξ = 0.90、0.94 和 0.95 三个加密点。'
+    subject = ('各列按过渡比例 ξ 排列。ξ = 0 和 ξ = 1 分别对应原参考平衡和方法二终态。'
                if path else
                '各列以最外闭合磁面处与 QA–Redl 自举驱动相容的包围净环向电流绝对值标识，单位为 kA。'
                '标有“参考”的一列沿用原 1.4% 平衡。表头取绝对值，径向电流密度图保留电流方向。')
     high_redl = max(v['redl_81_and_161_max_pct'] for v in scans)
     residuals = '、'.join(f'{max(map(float, a[i])):.4f}%' for i in (11, 14, 17))
-    intro = (
-        g.h('series-overview', '各平衡的温密、碰撞率与旋转变换')
+    residual = (
+        g.h('series-residual','力平衡、边界与自举电流残差')
         + g.para(subject + '各组均以名义 ⟨β⟩ = 1.4% 比较，物理量与单位沿用'
                  + g.link(g.D, 'Case1 参考平衡') + '。')
-        + g.toc(('series-equilibria','平衡参数'), ('series-residual','平衡残差'),
-                ('series-coils','线圈电流'), ('series-operating','温密与碰撞率'),
-                ('series-rational','有理面'), ('series-sections','磁面截面'),
-                ('series-profiles','径向剖面'), ('series-stability','局部稳定性'))
-        + plots(('core-n','芯部密度'), ('core-t','芯部温度'),
-                ('collisionality','ρ = 0.5 处的归一化碰撞率'),
-                ('range-iota','0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围')))
-    parameters = (
-        g.h('series-equilibria','平衡参数')
-        + g.para('表中 ⟨β⟩ 为各平衡的实际体平均比压。线圈位置固定，平衡与面电流势均采用 12 阶分辨率。')
-        + matrix('parameters')
-        + g.h('series-residual','力平衡、边界与自举电流残差')
         + g.para('体力残差取 55 阶求积结果。边界三项取每场周期 192 × 192 的面积均值、均方根及采样峰值。'
                  'Redl 残差分别按 dρ 和 d(ρ²) 加权，表末取 81 面与 161 面两组网格上四项误差的最大值。'
                  '归一化定义见' + g.link(g.P, 'DESC 数值精度', '#residual') + '。')
         + matrix('residual')
         + g.para(f'在这些平衡中，法向场、总压、安培残差的最高采样峰值分别为 {residuals}。'
                  f'Redl 相对误差最高为 {high_redl:.4f}%。')
+        + validation)
+    parameters = (
+        g.h('series-overview', '零维参数与运行范围')
+        + plots(('core-n','芯部密度'), ('core-t','芯部温度'),
+                ('collisionality','ρ = 0.5 处的归一化碰撞率'),
+                ('range-iota','0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围'))
+        + g.h('series-equilibria','平衡参数')
+        + g.para('表中 ⟨β⟩ 为各平衡的实际体平均比压。线圈位置固定，平衡与面电流势均采用 12 阶分辨率。')
+        + matrix('parameters')
+        + globals_table
         + g.h('series-coils','线圈电流与面电流势')
         + g.para('线圈电流按线圈文件约定给出单根线圈的带符号值。G<sub>sheet</sub> 是净极向面电流，'
                  'I<sub>sheet</sub> 固定为零。')
@@ -126,36 +145,34 @@ def render_series(g):
         + g.para('中径碰撞率按 QA–Redl 定义，在 ρ = 0.5 取值。密度占比取两条中平面径向弦的较大弦平均值，'
                  'Sudo 密度上限按吸收功率 0.25 MW 估算。')
         + matrix('operating')
-        + g.h('series-rational','旋转变换与有理面')
-        + g.para('图中保留 DESC 的有符号 ι，表中取 |ι|。中间区域为 0.2 ≤ ρ ≤ 0.9。'
-                 '交点位置覆盖全径向范围，破折号表示未检出交点。')
-        + matrix('iota')
-        + g.para(_resonance(scans, captions) + '有理面位置不足以判断磁岛宽度。'))
+        + operating)
     surfaces = (
-        g.h('series-sections','磁面截面与原始真空场')
+        g.h('series-sections','二维截面 · 有限比压与原始真空场')
         + g.para('每幅图叠加原始真空场和对应的有限比压平衡。左侧为半个场周期处（φ = π/2），'
                  '右侧为 φ = 0。灰线和叉号表示真空场，彩线和空心圆表示有限比压平衡。')
         + '<div class="gallery surfaces">' + ''.join(sections) + '</div>')
     profiles = (
-        g.h('series-profiles','径向剖面')
+        g.h('series-profiles','一维剖面 · 温密、总压强与电流密度')
         + g.para('横坐标 ρ 为归一化环向磁通的平方根。九幅剖面图采用一致配色。')
-        + g.sub('温度、密度、总压强与电流密度')
         + plots(('temperature','电子与离子温度'), ('density','电子与离子密度'),
                 ('pressure','双组分总压强'), ('current','环向体电流密度与 QA–Redl 对照'))
         + g.para('实线表示平衡的环向体电流密度，虚线表示 QA–Redl 结果。'
                  '轴处 I(0) = I′(0) = 0，薄壳平均体电流密度仍可有限。LCFS 面电流密度 K 由面电流势另行计算。')
-        + g.sub('旋转变换、准轴对称性与输运')
-        + plots(('iota','旋转变换 ι'), ('qa','QA 误差 f<sub>B</sub>'))
-        + plots(('ripple','有效波纹度 ε<sub>eff</sub>'), kind='one')
+        + g.h('series-rational','旋转变换与有理面')
+        + plots(('iota','旋转变换 ι'), kind='one')
+        + g.para('图中保留 DESC 的有符号 ι，表中取 |ι|。中间区域为 0.2 ≤ ρ ≤ 0.9。'
+                 '交点位置覆盖全径向范围，破折号表示未检出交点。')
+        + matrix('iota')
+        + g.para(_resonance(scans, captions) + '有理面位置不足以判断磁岛宽度。')
+        + rational
+        + g.h('series-transport','准轴对称性与新经典输运')
+        + plots(('qa','QA 误差 f<sub>B</sub>'), ('ripple','有效波纹度 ε<sub>eff</sub>'))
         + g.para('QA 误差与有效波纹度采用对数纵轴。有效波纹度的菱形标记为 ρ = 0.30、0.60、1.00 处的加密结果。'
                  f'三个复核位置上，常规与加密结果的最大相对差为 {max(v["ripple_refinement_pct"] for v in scans):.3f}%。')
-        + g.h('series-stability','局部稳定性')
+        + g.h('series-stability','局部稳定性 · Mercier 判据与气球模')
         + plots(('mercier','Mercier 判据'), ('ballooning','无穷大 n 理想气球模最大本征值'))
         + g.para('气球模采用' + g.link(g.P, '统一 110 面网格', '#ballooning')
                  + '，仅统计 D<sub>Mercier</sub> &gt; 0 的磁面。λ<sub>max</sub> &gt; 0 表示局部理想气球模失稳。'
                  '本征值图在零点上下分别采用线性刻度。径向采样不均匀，面数占比不能直接衡量失稳区宽度。')
-        + matrix('stability')
-        + g.para('表格数据（JSON）　' + ' · '.join(
-            f'<a href="series/{name}.json">{label}</a>' for name, label in
-            [('meta','列标识'), ('table1','平衡与残差'), ('table2','线圈和运行参数'), ('scan','有理面与局部稳定性')])))
-    return intro + parameters + surfaces + profiles
+        + matrix('stability'))
+    return residual + parameters + profiles + surfaces

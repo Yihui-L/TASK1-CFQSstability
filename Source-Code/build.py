@@ -4,7 +4,6 @@ sys.dont_write_bytecode=True
 from siesta import ReferenceScan, render_siesta
 from transition import render_transition
 from bootstrap_scan import render_bootstrap
-from series import render_series
 import ballooning as bal
 from pathlib import Path
 from html import escape as esc, unescape
@@ -164,6 +163,18 @@ def note(t):return '<p class="book-note">'+t+'</p>'
 def items(*r):return '<ul>'+''.join('<li>'+v+'</li>' for v in r)+'</ul>'
 def toc(*rows):
     return '<nav class="list-of-links" aria-label="本页小节">'+''.join(f'<a href="#{i}">{t}</a>'for i,t in rows)+'</nav>'
+def io_index(*groups):
+    """Group section destinations in reading order. @ prefixes a relative site URL."""
+    rows=[]
+    for label,entries in groups:
+        links=[]
+        for key,caption in entries:
+            url=key[1:] if key.startswith('@') else '#'+key
+            links.append(f'<a href="{esc(url)}">{caption}</a>')
+        if links:
+            rows.append(f'<div class="io-row"><span class="io-label">{esc(label)}</span>'
+                        '<div class="io-links">'+''.join(links)+'</div></div>')
+    return '<nav class="io-index" aria-label="本页索引">'+''.join(rows)+'</nav>'
 def grid(head,rows,label,nums=False):
     s=f'<div class="table-scroll" role="region" aria-label="{label}" tabindex="0"><table'+(' class="data-matrix"'if nums else '')+'><thead><tr>'
     s+=''.join(f'<th scope="col">{t}</th>' for t in head)+'</tr></thead><tbody>'
@@ -228,7 +239,7 @@ def prep_rows():
     return [(S,'用三个参数生成六组温度与密度剖面，并由两组分压强得到总压强形状。'),
             (P,'统一平衡、面电流势与后处理的分辨率，区分优化目标与验收时的局部归一化。'),
             (B,'对 CFQS 真空场与 NCSX 有限比压算例，分别在同一边界上比较 VMEC 和 DESC。'),
-            (V,'比较有效波纹度、准轴对称误差、磁井和 Boozer 场强，判断输运指标的改善来自哪些磁面。')]
+            (V,'比较有效波纹度、准轴对称误差、磁井和 Boozer 场强，并查看原版线圈真空场的庞加莱图。')]
 def prep():
     return para('先确定各组剖面的形状和精度，再用两个基准算例检验自由边界残差。真空场优化给出有限比压研究之前的磁场对照。')+directory(prep_rows())
 def shape():
@@ -348,16 +359,27 @@ def vacuum():
     coeff=sup(absval(low(mi('B'),row(mi('m'),mi('n')))),mn(2))
     fB=low(mi('f'),mi('B'))+E+tag('msqrt',frac(low(mo('∑'),row(mi('m'),mo(','),mi('n'),mo('≠'),mn(0)))+coeff,low(mo('∑'),row(mi('m'),mo(','),mi('n')))+coeff))
     return (para('用有效波纹度衡量新经典输运，替代直接降低准轴对称（QA）误差的目标。优化后，外缘有效波纹度降低约 33%，LCFS 的 QA 误差只降低约 2.4%。两项指标的径向变化并不同步。')
-      +toc(('search','优化方法'),('ripple','有效波纹度与 QA'),('well','磁井与几何'),('boozer','Boozer 场强'))
-      +h('search','优化方法')
+      +io_index(('输入',[('input','原版线圈与装置约束')]),
+                ('计算',[('search','优化目标与复核方法')]),
+                ('零维参数',[('device','几何与法向场')]),
+                ('一维剖面',[('ripple','有效波纹度与 QA'),('well','磁井与旋转变换')]),
+                ('二维截面',[('sections','磁面几何'),('boozer','LCFS 的 Boozer 场强')]),
+                ('庞加莱图',[('poincare','原版 CFQS 真空场')]))
+      +h('input','原版线圈与装置约束')
       +para('固定线圈几何，允许调整线圈电流、LCFS 和总环向磁通。约束大半径 R₀、环径比 A 和环向场参数 G 接近原版真空场，要求大部分磁面具有正磁井，法向场面积均值与峰值均不超过原版。')
+      +h('search','优化目标与复核方法')
       +para('优化搜索采用 VMEC 自由边界平衡与 NEO。以 ρ = 0.30、0.55、0.75、0.95 附近四个磁面上 ε<sub>eff</sub><sup>3/2</sup> 的算术平均值排序。随后用 DESC 对选中边界重解平衡，并用官方 0.17.4 的后处理复核。两套计算各自与本程序的原版结果比较。')
       +grid(['四面平均 ε<sub>eff</sub><sup>3/2</sup>','原版','优化后','相对变化'],[
       ['VMEC + NEO','8.59482 × 10⁻⁵','6.46436 × 10⁻⁵','−24.79%'],
       ['DESC 复核','4.49285 × 10⁻⁵','3.48647 × 10⁻⁵','−22.40%']],'四个目标磁面的输运指标',True)
       +para('NEO 取最接近目标半径的半网格点，DESC 取指定半径。两者给出的绝对值不同，但在各自的计算中平均值均下降。四面平均仅代表所选磁面的有效波纹度指标。')
+      +h('device','几何与法向场')
+      +grid(['物理量','原版真空场','优化真空场'],[
+       ['R₀ (m)','0.995924','0.995961'],['A','4.343888','4.344025'],['G (T·m)','1.0016648','1.0016636'],
+       ['法向场面积均值 (%)','0.635719','0.634648'],['法向场采样峰值 (%)','2.754729','2.326516']],'真空装置约束',True)
+      +para('本表使用真空优化当时的标尺。有限比压参考平衡的装置标尺见'+link(P,'平衡与面电流势','#eq')+'。')
       +h('ripple','有效波纹度与准轴对称误差')
-      +para('下表及本页图形采用 DESC 复核结果。QA 误差取 Boozer 场强谱中非轴对称谐波的二范数与全谱二范数之比。分母包含常数项 B₀₀，n 是环向模数。')
+      +para('下表和优化前后的对比图采用 DESC 复核结果。QA 误差取 Boozer 场强谱中非轴对称谐波的二范数与全谱二范数之比。分母包含常数项 B₀₀，n 是环向模数。')
       +eq(fB)
       +grid(['量','原版','优化后','相对变化'],[
       ['ε<sub>eff</sub>，ρ = 0.55','0.00066576','0.00074632','+12.10%'],
@@ -366,18 +388,21 @@ def vacuum():
       ['f<sub>B</sub>，ρ = 1','0.03079239','0.03005878','−2.38%']],'真空场对照',True)
       +gallery(('ripple','有效波纹度 ε<sub>eff</sub>','原版和优化真空场的有效波纹度'),('qa','QA 误差 f<sub>B</sub>','原版和优化真空场的非轴对称谱占比'))
       +para('在四个目标磁面中，仅 ρ = 0.95 处的有效波纹度下降。放到 20 个等间隔磁面上看，改善集中在 ρ = 0.80–1.00，另有 ρ = 0.20 和 0.25 两点下降。用四面平均值判断整个截面的输运会掩盖中间区域的回升。')
-      +h('well','磁井与磁面几何')
+      +h('well','磁井与旋转变换')
       +para('真空场采用 DESC 的 <code>magnetic well</code>。当压强梯度为零时，W = V (d⟨B²⟩/dρ) / [(dV/dρ) ⟨B²⟩]，其中 V 是磁面包围的体积。两组平衡在全部离轴采样点的磁井均为正，边缘磁井由 2.275% 降至 1.700%。磁井减弱，不能单凭其符号判定完整 MHD 稳定性。')
       +gallery(('well','磁井 W'),('iota','旋转变换 ι'))
-      +grid(['物理量','原版真空场','优化真空场'],[
-       ['R₀ (m)','0.995924','0.995961'],['A','4.343888','4.344025'],['G (T·m)','1.0016648','1.0016636'],
-       ['法向场面积均值 (%)','0.635719','0.634648'],['法向场采样峰值 (%)','2.754729','2.326516']],'真空装置约束',True)
-      +para('本表使用真空优化当时的标尺。有限比压参考平衡的装置标尺见'+link(P,'平衡与面电流势','#eq')+'。')
+      +h('sections','原版与优化后的磁面截面')
       +gallery(('sections','两个环向位置的磁面截面','蓝线为原版，红线为优化结果。左侧为半个场周期，右侧为零环向角。'),kind='one narrow')
       +h('boozer','LCFS 的 Boozer 场强')
       +para('两幅图采用相同的色标和角度方向。横向覆盖一个场周期，强场在 θ<sub>B</sub> ≈ π 附近。蓝色为弱场，红色为强场。')
       +gallery(('boozer-reference','原版真空场'),('boozer-optimized','优化真空场'))
-      +note('两组场强等值线仍以近水平结构为主，LCFS 的非轴对称谱占比均约为 3%。这一结果未显示明显偏离 QA、转向环向全向性（TO）或分段全向性（pwO）的趋势。仅凭等值线外观不能判定全向性。'))
+      +note('两组场强等值线仍以近水平结构为主，LCFS 的非轴对称谱占比均约为 3%。这一结果未显示明显偏离 QA、转向环向全向性（TO）或分段全向性（pwO）的趋势。仅凭等值线外观不能判定全向性。')
+      +h('poincare','原版 CFQS 真空场的庞加莱图')
+      +para('按原版 <code>input.cfqs_free</code> 的 EXTCUR 设置，16 根模块化线圈的电流均为 −313 kA，TF 和 PF 电流为零。用 DESC 0.17.4 对 <code>coils.cfqs</code> 的原始线段作毕奥–萨伐尔求和，再用 <a href="https://desc-docs.readthedocs.io/en/latest/api_fields.html">field_line_integrate</a> 直接追踪真空磁力线。')
+      +para('在 φ = 0°、Z = 0 的外侧中平面上，从 R = 1.229 到 1.325 m 每隔 2 mm 取一个起点。49 条磁力线各追踪 2 048 个场周期（1 024 个完整环向圈），每个截面每场周期记录一次交点。颜色表示起点的 R，红色加号标出单周期返回映射的磁轴固定点。')
+      +gallery(('poincare','原版真空场 · 五个环向截面','原版 CFQS 线圈真空场的磁力线交点，几何环向角分别为 0°、22.5°、45°、67.5° 和 90°。'),kind='siesta-plots')
+      +para('在原版 MGRID 的 7 680 个网格点核对磁场矢量，相对差的均方根为 2.01 × 10⁻⁷。将积分的相对和绝对容差从 10⁻¹⁰、10⁻¹² 收紧到 10⁻¹¹、10⁻¹³ 后，五个截面上 501 760 对交点的最大位移为 5.81 μm。图中采用较严容差的结果。')
+      +note('每个点都是磁力线与截面的实际交点。最外一组落点取决于所选起点，不能据此确定最外闭合磁面或排除采样间隙中的小磁岛。'))
 def method_summary():
     def series(path):
         d=results[path]
@@ -402,6 +427,11 @@ def case1_outcome():
 
 def case1():
     return (para('Case1 的参考剖面取 k = 1、q = 1、η = 0.01。温度和密度都按 1 − 0.99ρ² 变化，总压强形状为 (1 − 0.99ρ²)²。')
+       +io_index(('输入',[('input','温密剖面与工作点')]),
+                 ('参考平衡',[('desc','DESC 自由边界平衡'),('siesta','SIESTA 与磁场拓扑')]),
+                 ('优化与分析',[('optimization','两种气球模优化与磁岛分析'),('analyses','剖面过渡与自举电流')]))
+       +h('input','参考剖面与比压扫描')
+       +para('七个工作点按名义体平均比压排列，间隔 0.2 个百分点。各点先用 DESC 求解自由边界平衡，再以对应的线圈电流和等离子体平衡作为 SIESTA 的输入。')
        +h('desc','参考平衡 DESC')
        +para('七个工作点的芯部密度由 1.020 × 10¹⁹ 升至 3.669 × 10¹⁹ m⁻³，芯部温度由 0.632 升至 1.208 keV。选择名义体平均比压可直接查看对应的磁面截面。')
        +'<nav class="list-of-links" aria-label="截面位置">'+''.join(link(D,bm,f'#b{2*i+2:02d}') for i,bm in enumerate(bms))+'</nav>'
@@ -414,7 +444,7 @@ def case1():
        +para('中间区域指 0.2 ≤ ρ ≤ 0.9。'+case1_outcome())
        +bal.overview(site_api,ref_spectra[-1],[results[k]['spectrum'] for k in (O1,O2)])
        +para('加密网格集中在参考平衡的失稳区内，面数占比不能直接衡量径向宽度。方法一同时调整了等离子体电流与总磁通，不能将致稳效果单独归因于边界形变。')
-       +h('analyses','以 1.4% 参考平衡为起点的两项分析')
+       +h('analyses','以 1.4% 参考平衡为起点的两项 DESC 分析')
        +directory(ANALYSES.items())
        +para('两项分析都比较独立的静态平衡。第二项为 M3D-C1 非线性模拟准备初始条件，局部本征值本身不能判断非线性饱和。'))
 
@@ -458,63 +488,81 @@ def reference_page(tables,*,intro,heading,trend,range_note,residual,currents,col
                    crossing,limits,current_note,stability,method_note='',ripple_note=''):
     faces=''.join(figure(f'section-b{i*2+2:02d}',f'⟨β⟩ = {v}',f'名义比压 {v} 的磁面和原始真空场对照').replace('<figure>',f'<figure id="b{i*2+2:02d}">') for i,v in enumerate(bms))
     return (para(intro)
-     +toc(('scan','温密与比压'),('equilibria','平衡参数'),('residual','平衡残差'),('coils','线圈电流'),('operating','温密与碰撞率'),('rational','有理面'),('sections','磁面截面'),('profiles','径向剖面'),('stability','局部稳定性'),
-          *([('outer','外侧磁面'),('window','局部窗口')] if here==D2 else []))
-     +h('scan',heading)
-     +para(trend)
-     +gallery(('core-n','芯部密度'),('core-t','芯部温度'),('collisionality','ρ = 0.5 处的归一化碰撞率'),('range-iota','0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围'))
-     +para(range_note)
-     +h('equilibria','七个工作点的平衡参数')
-     +para('各列分别求解。固定线圈位置，调节线圈电流、边界形状、总环向磁通、电流剖面与面电流势，使边界条件和 QA–Redl 自举电流同时满足数值要求。气球模仅在求解后评估。')
-     +(para(method_note) if method_note else '')
-     +matrix(*tables['parameters'])
+     +io_index(('输入',[('input','温密形状与工作点')]),
+               ('计算',[('solve','自由边界与自举电流'),('residual','平衡残差')]),
+               ('零维参数',[('equilibria','平衡参数'),('coils','线圈与面电流'),('scan','比压扫描'),('operating','温密与碰撞率')]),
+               ('一维剖面',[('profiles','温密、压强与电流密度'),('rational','旋转变换与有理面'),
+                        ('transport','QA 与输运'),('stability','Mercier 与气球模')]),
+               ('二维截面',[('sections','磁面与真空场对照')]),
+               ('数值核验',([('outer','外侧磁面')] if here==D2 else [])+[('window','局部窗口与沿场分辨率')]))
+     +h('input','温密剖面与比压工作点')
+     +para('以 eV 为温度单位，双组分总压强为 p = 2enT。固定归一化剖面形状，在各名义比压点分别确定芯部温度和密度。')
+     +para('七个工作点从 0.2% 到 1.4%，间隔 0.2 个百分点。优先要求两条剖面随比压单调不减，再检查中间区域的低阶有理面。'
+           '取 0.2 ≤ ρ ≤ 0.9 为中间区域，重点筛查 |ι| = 4/10、4/9、4/8 和 4/7。')
+     +h('solve','自由边界平衡与自举电流自洽')
+     +para('各工作点独立求解。固定线圈位置，调节线圈电流、边界形状、总环向磁通、电流剖面与面电流势，使边界条件和 QA–Redl 自举电流同时满足数值要求。气球模仅在求解后评估。')
+     +para(method_note or '使用官方 DESC 0.17.4。平衡取 L = M = N = 12，面电流势取 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。边界目标沿用 BoundaryError 默认归一化，收敛后在 128 × 128 和 192 × 192 网格复核。')
+     +para('装置参数以原版真空场为基准。各约束的归一化方式和网格见'+link(P,'DESC 数值精度')+'。')
      +h('residual','体内与边界残差')
      +para('体力残差采用 55 阶体积求积。边界三项在每场周期 192 × 192 的网格统计。均值与 RMS 按实际曲面面积加权，峰值为采样最大值。Redl 的 dρ 和 ds 两行取 161 个磁面，最后一行取 81 面、161 面两种积分权重下的最大误差，定义见'+link(P,'DESC 数值精度','#residual')+'。')
      +matrix(*tables['residual'])
      +para(residual)
+     +h('equilibria','零维参数 · 七个工作点的平衡量')
+     +matrix(*tables['parameters'])
      +h('coils','线圈电流与面电流势')
      +para('CFQS 的 34 根线圈按 10 组给出。每组模块化线圈（MC）和环向场线圈（TFC）各含 4 根线圈，每组极向场线圈（PFC）各含 2 根。表中为单根线圈的带符号电流，方向按线圈文件约定。G<sub>sheet</sub> 为净极向面电流，I<sub>sheet</sub> 固定为零。')
      +matrix(*tables['coils'])
      +para(currents)
+     +h('scan',heading)
+     +para(trend)
+     +gallery(('core-n','芯部密度'),('core-t','芯部温度'),('collisionality','ρ = 0.5 处的归一化碰撞率'),('range-iota','0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围'))
+     +para(range_note)
      +h('operating','温密比例与归一化碰撞率')
      +para('ν<sub>∗e</sub> 与 ν<sub>∗i</sub> 使用 QA–Redl 定义，在 ρ = 0.5 直接取值，表中斜线分隔电子与离子两项。密度占比取两条中平面径向弦中较大的弦平均值，Sudo 密度上限按吸收功率 0.25 MW 估算。')
      +matrix(*tables['operating'])
      +para(collisions)
+     +h('profiles','一维剖面 · 温密、总压强与体电流密度')
+     +para('九幅图沿用相同的比压配色。横坐标 ρ 为归一化环向磁通的平方根。点击图片可以放大查看采样点或切换相邻图。')
+     +gallery(('temperature','电子与离子温度'),('density','电子与离子密度'),('pressure','双组分总压强'),('current','环向体电流密度与 QA–Redl 对照'))
+     +para(current_note)
      +h('rational','旋转变换与有理面')
+     +gallery(('iota','旋转变换 ι'),kind='one')
+     +para('图中虚线标示中间区域内关注的四条共振。')
      +para('图中保留 DESC 的有符号 ι，表格取 |ι|。中间区域指 0.2 ≤ ρ ≤ 0.9。每格给出全径向范围内的交点位置，破折号表示未检测到该交点。')
      +matrix(*tables['iota'])
      +para(crossing)
      +note(limits)
-     +h('sections','磁面截面与原始真空场')
-     +para('每幅图同时显示半个场周期处（左，φ = π/2）和零环向角处（右，φ = 0）。灰线和叉号为原始真空场，彩线和空心圆为有限比压平衡。磁面取 ρ = 0.25、0.50、0.75、1.00。')
-     +'<div class="gallery surfaces">'+faces+'</div>'
-     +h('profiles','径向剖面')
-     +para('九幅图沿用相同的比压配色。横坐标 ρ 为归一化环向磁通的平方根。点击图片可以放大查看采样点或切换相邻图。')
-     +sub('温度、密度与总压强')+gallery(('temperature','电子与离子温度'),('density','电子与离子密度'),('pressure','双组分总压强'),('current','环向体电流密度与 QA–Redl 对照'))
-     +para(current_note)
-     +sub('旋转变换、准轴对称性与输运')
-     +gallery(('iota','旋转变换 ι'),('qa','QA 误差 f<sub>B</sub>'))
-     +para('旋转变换图的虚线标出 0.2 ≤ ρ ≤ 0.9 内的 |ι| = 4/10、4/9、4/8 和 4/7。QA 误差与有效波纹度均使用对数纵轴。有效波纹度图的菱形为 ρ = 0.30、0.60、1.00 的加密值。')
-     +gallery(('ripple','有效波纹度 ε<sub>eff</sub>'),kind='one')
+     +h('transport','准轴对称性与新经典输运')
+     +gallery(('qa','QA 误差 f<sub>B</sub>'),('ripple','有效波纹度 ε<sub>eff</sub>'))
+     +para('QA 误差与有效波纹度均使用对数纵轴。菱形标记为 ρ = 0.30、0.60、1.00 处的有效波纹度加密结果。')
      +(para(ripple_note) if ripple_note else '')
-     +h('stability','局部稳定性')
+     +h('stability','局部稳定性 · Mercier 判据与气球模')
      +gallery(('mercier','Mercier 判据'),('ballooning','无穷大 n 理想气球模最大本征值'))
      +para('Mercier 纵轴为对称对数刻度。气球模图只显示 D<sub>Mercier</sub> &gt; 0 的采样面，正、负半轴分别采用线性刻度。λ<sub>max</sub> &gt; 0 表示局部不稳定。')
      +matrix(*tables['stability'])
      +para(stability)
+     +para('局部稳定性统计采用'+link(P,'统一 110 面网格','#ballooning')+'。径向采样不均匀，正值面数占比不能直接衡量失稳区宽度。')
+     +h('sections','二维截面 · 有限比压与原始真空场')
+     +para('每幅图同时显示半个场周期处（左，φ = π/2）和零环向角处（右，φ = 0）。灰线和叉号为原始真空场，彩线和空心圆为有限比压平衡。磁面取 ρ = 0.25、0.50、0.75、1.00。')
+     +'<div class="gallery surfaces">'+faces+'</div>'
      +(bal.reference_checks(site_api,ref_spectra) if here==D else bal.case2_checks(site_api,case2_spectra)))
 
 def case2():
     _,bb,_=case2_reference
     return (para('Case2 的参考剖面取 k = 2、q = 1、η = 0.01。密度与温度的归一化形状为 1 − 0.99ρ⁴，总压强的归一化形状为 (1 − 0.99ρ⁴)²。')
+       +io_index(('输入',[('input','剖面形状与初值')]),
+                 ('参考平衡',[('desc','DESC 自由边界平衡'),('siesta','SIESTA 与磁场拓扑')]),
+                 ('后处理',[('ballooning','局部理想气球模')]))
+       +h('input','剖面形状与初值')
+       +para('沿用 Case1 的七个名义比压点。以各点对应的几何和电流为初值，代入 Case2 的温密剖面，重新求解自由边界平衡与自举电流。')
        +h('desc','参考平衡 DESC')
        +para(f'名义体平均比压从 {bms[0]} 到 {bms[-1]}。'+axis_summary(bb)+'选择比压可直接查看磁面截面。')
        +'<nav class="list-of-links" aria-label="截面位置">'+''.join(link(D2,bm,f'#b{2*i+2:02d}') for i,bm in enumerate(bms))+'</nav>'
        +directory([(D2,'查看温密与碰撞率、自由边界平衡与自举电流残差、线圈电流、有理面和九项径向剖面。')])
-       +h('ballooning','局部理想气球模')
-       +bal.case2_overview(site_api,case2_spectra)
        +h('siesta','参考平衡 SIESTA')
-       +directory([(I2,siesta2.label+' 共用同一真空室。各点采用对应的 DESC 平衡和线圈电流，分别给出力残差、剖面变化与终态磁场拓扑。')]))
+       +directory([(I2,siesta2.label+' 共用同一真空室。各点采用对应的 DESC 平衡和线圈电流，分别给出力残差、剖面变化与终态磁场拓扑。')])
+       +h('ballooning','局部理想气球模')
+       +bal.case2_overview(site_api,case2_spectra))
 
 def axis_summary(bb):
     def change(name,values,unit):
@@ -602,18 +650,49 @@ def optimization():
              if fixed else
              '密度与温度分别用最高 10 阶的 ρ 偶次多项式表示，独立调整系数。两条剖面都要求单调不增、磁轴处一阶导数为零，且各自满足'+link(S,'边缘约束','#eta')+'。')
     return (para('从 Case1 名义 ⟨β⟩ = 1.4% 的'+link(D,'DESC 参考平衡','#stability')+'出发。'+METHODS[here])
-        +toc(('method','变量与目标'),('stability','局部稳定性'),('balance','平衡与残差'),
-             ('geometry','磁面与线圈'),('profiles','温密与电流'),('rational','有理面与输运'))
-        +h('method','优化变量与优化目标')
-        +sub('优化变量')
-        +items('固定线圈位置和形状，调整各组线圈电流、末闭合磁面（LCFS）形状、等离子体电流剖面、总环向磁通 Ψ 和面电流势。平衡取 L = M = N = 12，面电流势的周期部分取 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。净环向面电流 I<sub>sheet</sub> 固定为零。',
+        +io_index(('输入',[('method','初态与优化变量')]),
+                  ('计算',[('objectives','目标与采样'),('residual','平衡残差')]),
+                  ('零维参数',[('balance','平衡参数'),('coils','线圈与面电流'),('operating','温密与碰撞率')]),
+                  ('一维剖面',[('profiles','温密、压强与电流密度'),('rational','旋转变换与有理面'),('transport','QA 与输运'),('stability','Mercier 与气球模')]),
+                  ('二维截面',[('geometry','磁面与 Boozer 场强')]),
+                  ('数值核验',[('window','局部窗口'),('along','沿场加密')]))
+        +h('method','初态与优化变量')
+        +para('起点采用原参考平衡的 LCFS、线圈电流和温密剖面。固定线圈位置与形状。')
+        +items('调整各组线圈电流、末闭合磁面（LCFS）形状、等离子体电流剖面、总环向磁通 Ψ 和面电流势。平衡取 L = M = N = 12，面电流势的周期部分取 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。净环向面电流 I<sub>sheet</sub> 固定为零。',
                thermal+'电子和离子的密度相同，温度相同。')
-        +sub('优化目标')
+        +h('objectives','优化目标与气球模采样')
         +items('<strong>装置参数与比压。</strong>维持真空场的大半径 R₀、环径比 A 和边界 G<sub>LCFS</sub>（rbtor），目标体平均比压为 1.4%。',
                '<strong>自由边界与自举电流。</strong>用 DESC 的 <code>ForceBalance</code> 约束体内力平衡，按 <code>BoundaryError</code> 默认归一化处理法向磁场、总压和面电流的安培定律残差。要求自举电流满足 QA–Redl 自洽条件。',
                '<strong>旋转变换与气球模。</strong>全域要求 |ι| &lt; 1，且在 0.2 ≤ ρ ≤ 0.9 内保持 4/8 &lt; |ι| &lt; 4/7。针对参考平衡失稳区内的代表磁面优化局部理想气球模，目标为 λ<sub>max</sub> ≤ 0。',
                '<strong>次要目标。</strong>尽量扩大 Mercier 判据为正的区间并降低准轴对称（QA）误差。有效波纹度只在后处理中计算。')
         +para('原优化根据 41 面网格选点。当时检出的 10 个失稳面均在 α = 0、ζ₀ = 0 处取到最大本征值。优化时在这组参数下，选取 ρ = 0.500、0.550、0.625、0.675 和 0.725 计算梯度。每次试步在 0.475 至 0.775 的 13 个磁面检查，沿磁力线从 −12π 到 12π 取 4 800 点。')
+        +h('residual','自由边界与自举电流残差')
+        +para('验收时按'+link(P,'四项平衡残差','#residual')+'的定义计算。体力取 55 阶求积结果，三项边界残差取每场周期 192 × 192 网格的面积均值、均方根和采样峰值。')
+        +compare('residual')
+        +para('QA–Redl 残差衡量磁面平均 ⟨<b>J</b>·<b>B</b>⟩ 的相对 L₂ 偏差。dρ、ds 两行取 161 面结果，最大值涵盖 81 面和 161 面两档网格及两种积分权重。')
+        +h('balance','零维参数 · 参考平衡与优化终态')
+        +compare('parameters')
+        +h('coils','线圈与面电流')
+        +compare('coils')
+        +para('表中电流按线圈文件约定给出单根线圈的带符号值。G<sub>sheet</sub> 表示净极向面电流。线圈电源的额定值和共用电源限制仍需单独核实。')
+        +h('operating','温密、碰撞率与边缘条件')
+        +compare('operating')
+        +para('ρ = 0.5 处的碰撞率分别列出电子与离子数值。最大弦均密度取两条中平面径向弦的较大值，Sudo 密度上限按吸收功率 0.25 MW 估算。')
+        +edges
+        +para('η<sub>n</sub> 和 η<sub>T</sub> 分别用各自的轴值归一化。压强的边轴比为 η<sub>n</sub>η<sub>T</sub>。'
+              +('方法一的温度、密度和压强曲线均与参考平衡重合。' if fixed else '方法二从原始参考剖面直接出发，新增高阶系数初值均为零。允许改变轴值和内部形状，用在两端取零的基函数调整形状，保持两个边轴比。'))
+        +h('profiles','一维剖面 · 温密、总压强与体电流密度')
+        +gallery(('density','电子与离子密度'),('temperature','电子与离子温度'),('pressure','双组分总压强'),('current','环向体电流密度与 QA–Redl 对照'))
+        +h('rational','旋转变换与有理面')
+        +gallery(('iota','旋转变换 ι'),kind='one')
+        +compare('iota')
+        +para('中间区域取 0.2 ≤ ρ ≤ 0.9。表中给出全径向范围内的交点 ρ，破折号表示未检测到交点。旋转变换图保留 ι 的符号。有理面的位置不足以确定磁岛宽度。')
+        +para('优化后，4/10、4/9、4/8、4/7 在中间区域均无交点。其他有理面仍可能穿过该区域，其中'+crossing_text+'。')
+        +para('在'+link(ISLANDS[here]+'/topology',label+'的磁岛分析','#islands')+'中查看 SIESTA 终态的周期轨道及其步长和插值复核。')
+        +h('transport','准轴对称性与新经典输运')
+        +gallery(('qa','QA 误差 f<sub>B</sub>'),('ripple','有效波纹度 ε<sub>eff</sub>'))
+        +para(f'LCFS 上的 QA 误差由 {qa0:.5f} 变为 {qa1:.5f}，相对{change} {abs(delta):.2f}%。这个变化仅描述最外磁面。')
+        +para(f"有效波纹度的菱形点为 ρ = 0.30、0.60、1.00 处的加密结果。优化平衡在三处加密前后的最大相对变化为 {data['scan']['ripple_refinement_pct']:.3f}%。")
         +h('stability','局部理想气球模与 Mercier 判据')
         +para('按'+link(P,'统一的径向和场线网格','#ballooning')+'复核。气球模在 110 个径向位置采样，各平衡分别只统计 D<sub>Mercier</sub> &gt; 0 的有效面。λ<sub>max</sub> &gt; 0 表示该面局部失稳。')
         +compare('stability')
@@ -625,43 +704,20 @@ def optimization():
         +gallery(('ballooning','局部理想气球模最大本征值'),('mercier','Mercier 判据'))
         +para('气球模图在零线上下分别使用线性刻度，圆点为采样位置。Mercier 图使用对称对数刻度。')
         +('' if fixed else para('本图的参考平衡和方法二终态分别对应'+link(TRANSITION,'分析一','#sign')+
-                              '的 ξ = 0 和 ξ = 1。两端的 110 个本征值和逐面 Mercier 筛选结果完全一致。各图纵轴范围随所画曲线调整。'))
-        +bal.focus_table(site_api,[ref_spectra[-1],data['spectrum']],['参考平衡',label])
+                              '的 ξ = 0 和 ξ = 1。各平衡与其对应端点在 110 个径向位置的本征值和 Mercier 筛选结果均一致。各图纵轴范围随所画曲线调整。'))
+        +h('geometry','二维截面 · 磁面与 Boozer 场强')
+        +gallery(('section','参考平衡与'+label+'的磁面截面'),('boozer',label+'的 LCFS 场强 |B|'))
+        +para('LCFS 场强图取一个场周期，红色表示强场，蓝色表示弱场。强场侧位于 θ<sub>B</sub> = π 附近，局部极大值可分布于其两侧。')
+        +bal.focus_table(site_api,[ref_spectra[-1],data['spectrum']],['参考平衡',label],section='window')
         +(bal.window_table(site_api,data['spectrum'],label) if fixed else '')
         +bal.data_link(site_api)
-        +sub('原优化终态的沿场抽查记录')
+        +h('along','沿场加密与离散误差')
         +para(f"原优化另有一组沿场抽查。保持场线长度不变，将沿线采样加密至 24 001 点。在 18 个径向位置抽查 {len(detail['alpha_index'])} 个场线标签和 33 个偏移角，覆盖原失稳区的相邻磁面中点。抽查本征值均为负。")
         +grid(['ρ','16 001 点（10⁻⁶）','24 001 点（10⁻⁶）'],
               [[f'{r:.3f}',f'{x*1e6:.3f}'.replace('-','−'),f'{y*1e6:.3f}'.replace('-','−')] for r,x,y in
               zip(detail['rho_check'],detail['initial'],detail['refined'])],
               '沿场线加密前后的最大本征值（10⁻⁶）',True)
-        +para('16 001 点一列取全部 32 个场线标签的最大值。加密抽查保留了这四个磁面在原网格上各自取得最大本征值的场线标签。局部判稳限于离散网格，不能据此判断全局理想模及非线性演化。')
-        +h('balance','自由边界平衡与自举电流')
-        +compare('parameters')
-        +para('验收时按'+link(P,'四项平衡残差','#residual')+'的定义计算。体力取 55 阶求积结果，三项边界残差取每场周期 192 × 192 网格的面积均值、均方根和采样峰值。')
-        +compare('residual')
-        +para('QA–Redl 残差衡量磁面平均 ⟨<b>J</b>·<b>B</b>⟩ 的相对 L₂ 偏差。dρ、ds 两行取 161 面结果，最大值涵盖 81 面和 161 面两档网格及两种积分权重。')
-        +h('geometry','磁面、Boozer 场强与线圈电流')
-        +gallery(('section','参考平衡与'+label+'的磁面截面'),('boozer',label+'的 LCFS 场强 |B|'))
-        +para('LCFS 场强图取一个场周期，红色表示强场，蓝色表示弱场。强场侧位于 θ<sub>B</sub> = π 附近，局部极大值可分布于其两侧。')
-        +compare('coils')
-        +para('表中电流按线圈文件约定给出单根线圈的带符号值。G<sub>sheet</sub> 表示净极向面电流。线圈电源的额定值和共用电源限制仍需单独核实。')
-        +h('profiles','密度、温度、压强与体电流密度')
-        +compare('operating')
-        +para('ρ = 0.5 处的碰撞率分别列出电子与离子数值。最大弦均密度取两条中平面径向弦的较大值，Sudo 密度上限按吸收功率 0.25 MW 估算。')
-        +edges
-        +para('η<sub>n</sub> 和 η<sub>T</sub> 分别用各自的轴值归一化。压强的边轴比为 η<sub>n</sub>η<sub>T</sub>。'
-              +('方法一的温度、密度和压强曲线均与参考平衡重合。' if fixed else '方法二从原始参考剖面直接出发，新增高阶系数初值均为零。允许改变轴值和内部形状，用在两端取零的基函数调整形状，保持两个边轴比。'))
-        +gallery(('density','电子与离子密度'),('temperature','电子与离子温度'),('pressure','双组分总压强'),('current','环向体电流密度与 QA–Redl 对照'))
-        +h('rational','旋转变换、有理面与新经典输运')
-        +compare('iota')
-        +para('中间区域取 0.2 ≤ ρ ≤ 0.9。表中给出全径向范围内的交点 ρ，破折号表示未检测到交点。旋转变换图保留 ι 的符号。有理面的位置不足以确定磁岛宽度。')
-        +para('优化后，4/10、4/9、4/8、4/7 在中间区域均无交点。其他有理面仍可能穿过该区域，其中'+crossing_text+'。')
-        +para('在'+link(ISLANDS[here]+'/topology',label+'的磁岛分析','#islands')+'中查看 SIESTA 终态的周期轨道及其步长和插值复核。')
-        +gallery(('iota','旋转变换 ι'),('qa','QA 误差 f<sub>B</sub>'))
-        +para(f'LCFS 上的 QA 误差由 {qa0:.5f} 变为 {qa1:.5f}，相对{change} {abs(delta):.2f}%。这个变化仅描述最外磁面。')
-        +gallery(('ripple','有效波纹度 ε<sub>eff</sub>'),kind='one')
-        +para(f"有效波纹度的菱形点为 ρ = 0.30、0.60、1.00 处的加密结果。优化平衡在三处加密前后的最大相对变化为 {data['scan']['ripple_refinement_pct']:.3f}%。"))
+        +para('16 001 点一列取全部 32 个场线标签的最大值。加密抽查保留了这四个磁面在原网格上各自取得最大本征值的场线标签。局部判稳限于离散网格，不能据此判断全局理想模及非线性演化。'))
 
 LOGO="""<svg viewBox="0 0 90 90" fill="none" aria-hidden="true">
 <g transform="translate(45 45) rotate(-21)" stroke-width="1.7">
@@ -683,8 +739,8 @@ def render(path,title,body,extra='',reserve=False):
     search=path=='Source-Code'
     html=body()
     if path==ANALYSIS_PARENT:
-        html=('<nav class="list-of-links transition-entry" aria-label="两项分析">'
-              +''.join(link(k) for k in ANALYSES)+'</nav>'+html)
+        html=(html+'<nav class="list-of-links transition-entry" aria-label="两项 DESC 分析">'
+              +'<strong>相关 DESC 分析</strong>'+''.join(link(k) for k in ANALYSES)+'</nav>')
     if not search and not reserve and path not in ('',PREP,'Case1','Case2'):
         search_title='Case2 · '+title if path.startswith('Case2/') else title
         if path in ANALYSES:search_title='Case1 · '+TITLES[ANALYSIS_PARENT]+' · '+title
@@ -772,7 +828,7 @@ render_siesta(sys.modules[__name__],siesta1)
 for path,analysis in [(TRANSITION,render_transition),(BOOTSTRAP,render_bootstrap)]:
     prefix='../'*len(path.split('/'))
     other=BOOTSTRAP if path==TRANSITION else TRANSITION
-    render(path,TITLES[path],lambda:analysis(site_api)+render_series(site_api),link(other))
+    render(path,TITLES[path],lambda:analysis(site_api),link(other))
 bootstrap_legacy_links()
 for path,section in ISLANDS.items():
     prefix='../../'
@@ -797,7 +853,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [剖面形状控制公式]({url(S)}) | 温度、密度与总压强的关系，六组剖面参数 |
 | [DESC 数值精度]({url(P)}) | 平衡、面电流、四项残差和后处理的统一设置 |
 | [自由边界指标校准]({url(B)}) | 同一 LCFS 上 CFQS 与 NCSX 的 VMEC、DESC 对照 |
-| [CFQS 真空场优化]({url(V)}) | 有效波纹度、QA 误差、磁井和 Boozer 场强的变化 |
+| [CFQS 真空场优化]({url(V)}) | 有效波纹度、QA 误差、磁井和 Boozer 场强的变化，以及[原版真空场庞加莱图]({url(V)}#poincare) |
 | [Case1 · 参考平衡 DESC]({url(D)}) | 七个工作点的温密变化、有理面筛查、平衡参数、磁面与径向剖面 |
 | [Case1 · 参考平衡 SIESTA]({url(I)}) | {siesta_links(siesta1)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 | [Case1 · {TITLES[O1]}]({url(O1)}) | 1.4% 比压下固定温密剖面的自由边界气球模优化 |

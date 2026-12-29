@@ -13,8 +13,8 @@ from html import escape
 from math import hypot, isclose
 
 
-PAGES = [('', '概览'), ('balance', '力平衡'), ('profiles', '压强与电流'),
-         ('topology', '磁场拓扑'), ('checks', '数值验证'), ('files', '数据与输入')]
+PAGES = [('', '输入与计算'), ('balance', '力平衡'), ('profiles', '剖面与截面'),
+         ('topology', '庞加莱图与周期轨道'), ('checks', '数值验证'), ('files', '数据与输入')]
 STAGES = [('INIT', 'initial', 'initial'), ('RES', 'resist', 'resist'), ('FINAL', 'ideal', 'final')]
 OPTIMIZED = {
     'M1': ('LA9','67eab3fe79c020f2dda312b228d00f89a32631401bf5dc05046c492a77d8de2b'),
@@ -146,16 +146,19 @@ def render_siesta(g, series):
         if pending:
             subject = '已计算的工作点均' if len(pending)==len(series.points) else '、'.join(pending)+' 工作点'
             limits = g.note(subject+'未达到力平衡容差。终态庞加莱截面和周期轨道仅描述本次计算结束时的磁场。')
-        return (g.para('从各工作点的 DESC 参考平衡出发，用 SIESTA-lyh 进行三维自由边界计算。各点采用同一个真空室，各截面相对极向平均位置收缩 2%，计算网格延伸至调整后的真空室壁。')
+        return (g.para('各工作点独立进行 SIESTA-lyh 三维自由边界计算。可按名义体平均比压查找单点结果，也可直接对比各点的力平衡和剖面变化。')
+                +g.io_index(('输入与计算',[('guide','参考平衡与计算域'),('points','按比压选择工作点')]),
+                            ('后处理',[('comparison','力残差与剖面变化')]))
+                +g.h('guide','参考平衡与计算域')
+                +g.para('参考边界与磁轴取自'+g.link(series.desc,'同一工作点的 DESC 平衡')+'。各点的温度、密度和线圈电流各不相同。'
+                        '真空室采用同一套几何系数，各截面绕极向平均位置收缩 2%，计算网格延伸至调整后的真空室壁。')
                 +g.h('points','按名义体平均比压选择')
-                +'<div class="case-points">'+g.grid(['⟨β⟩ · 编号','结果与诊断'],rows,series.case+' 的独立工作点')+'</div>'
+                +g.para('每行对应一个工作点。先核对输入和迭代状态，再查看力平衡、一维剖面、二维截面与终态庞加莱图。数值验证分别检查磁场重建、平衡求解和磁力线追踪。')
+                +'<div class="case-points">'+g.grid(['⟨β⟩ · 编号','计算与后处理'],rows,series.case+' 的独立工作点')+'</div>'
                 +g.h('comparison','力平衡与剖面变化')
                 +limits
-                +g.grid(['⟨β⟩','初始 F²','终态 F²','边缘占比','压强变化','Jφ 变化'],summary,'各工作点的初末态比较',True)
                 +g.para('点击比压可查看终态庞加莱截面。边缘占比为参考网格 0.9 ≤ ρ ≤ 1 对终态 F² 的贡献。压强和环向电流密度的变化取参考 LCFS 内壳平均剖面的相对 L² 差，各自以本工作点的初态为基准。')
-                +g.h('guide','读图顺序')
-                +g.para('先看力残差及其空间分布，再比较压强、电流剖面与终态磁力线截面。数值验证分别检查求解器状态、磁场表示和磁力线积分。')
-                +g.para('参考边界与磁轴取自'+g.link(series.desc,'同一工作点的 DESC 平衡')+'。不同工作点的温度、密度和线圈电流各不相同，每点独立求解。'))
+                +g.grid(['⟨β⟩','初始 F²','终态 F²','边缘占比','压强变化','Jφ 变化'],summary,'各工作点的初末态比较',True))
     first = next(iter(series.points))
     g.render(root, g.TITLES[root], index, f'<a href="{first}/index.html">{series.points[first]} 计算结果 →</a>')
     sources = set()
@@ -284,17 +287,20 @@ def render_case(g, series, base, beta, method=None):
         for s,t in PAGES:
             links.append(f'<strong aria-current="page">{t}</strong>' if s==slug else g.link(loc(s),t))
         section = '/'+slug if slug else ''
+        def cross_page(label,buttons):
+            return ('<nav class="io-row" aria-label="'+label+'"><span class="io-label">'+label+'</span>'
+                    '<div class="io-links">'+''.join(buttons)+'</div></nav>')
         def switch(label,choices):
             buttons = [f'<strong aria-current="true">{text}</strong>' if dest==base
                        else g.link(dest+section,text) for dest,text in choices]
-            return '<nav class="case-pages" aria-label="'+label+'">'+''.join(buttons)+'</nav>'
-        result = ''
+            return cross_page(label,buttons)
+        result = '<div class="case-switch">'
         if not method:
-            result += switch('切换名义体平均比压', [(series.root+'/'+tag,text) for tag,text in series.points.items()])
+            result += switch('切换比压', [(series.root+'/'+tag,text) for tag,text in series.points.items()])
         if key=='b14' and series.methods:
-            result += switch('切换 1.4% 平衡',[(series.root+'/b14','1.4% 参考平衡'),
+            result += switch('切换平衡',[(series.root+'/b14','1.4% 参考平衡'),
                                 (series.methods[g.O1],'方法一 · 单纯形变'),(series.methods[g.O2],'方法二 · 剖面调整')])
-        result += '<nav class="list-of-links" aria-label="计算结果">' + ''.join(links) + '</nav>'
+        result += cross_page('切换栏目',links)+'</div>'
         if method:
             result += p('本页的 REF、参考 LCFS 和参考磁轴取自'+g.link(method,name,'#geometry')+'的 1.4% DESC 优化平衡。'
                         +'SIESTA 使用该解的体电流和对应的十组线圈电流。')
@@ -363,7 +369,7 @@ def render_case(g, series, base, beta, method=None):
         assert check['delta_u'] < .05 and max(check['delta_v'],check['delta_v_identity']) < 1e-6
         status = ('原始采样通过逐点检查。' if coarse['raw_test'] else
                   '原始采样有点未通过逐点相对误差检查。靠近轴时，除以很小的 2ρ 会放大两种计算间的绝对误差。')
-        return (g.sub('DESC 到 WOUT 的近轴电流核对')
+        return (h('axis-current','DESC 到 WOUT 的近轴电流核对')
                 +p('真空室核验用 DESC 直接导出的 <code>desc_raw.nc</code>，对应 <code>vessel.json</code> 的 <code>reference_wout_sha256</code>。'
                    'SIESTA 读取 <code>wout_regular.nc</code>，对应 <code>reference.json</code> 的 <code>wout_sha256</code>。')
                 +p('仅对轴上电流的 (0, 0) 系数使用近轴外推。记 U = ⟨J<sup>θ</sup>√g⟩/(2ρ)，V = −⟨J<sup>ζ</sup>√g⟩/(2ρ)，尖括号为 DESC 角网格上的算术平均。'
@@ -412,31 +418,35 @@ def render_case(g, series, base, beta, method=None):
                          +'截点数不能用于推断岛宽或岛面积。')
         if 'axis_crosscheck' not in ref and (method or (path/'axis_search.json').is_file()):
             axis_hint = '图中拟合轴只用于定位和估计绕转数。近轴搜索未独立确认对应的椭圆型固定点。'
-        return (p(f'<strong>{stop}。</strong> F² 从 {sci(init["fsq"])} 变为 {sci(fin["fsq"])}，全程{change(init["fsq"], fin["fsq"])}。')
-                +islands
-                +g.toc(('result','终态截面'),('run','计算设置'),('input','参考平衡与外场'),('vessel','真空室'))
-                +h('result','终态庞加莱截面')
-                +plot('final_poincare','终态磁力线、参考 LCFS、磁轴与计算区域')
-                +(p(sampling+g.link(loc('checks'),'查看追踪长度对照','#poincare')+'。') if extended else '')
-                +step_warning()
-                +p('参考最外闭合磁面（LCFS）与磁轴取自 DESC。'+axis_hint+g.link(loc('topology'),'查看各截面与拓扑诊断','#cuts')+'。')
-                +h('run','迭代与诊断')
-                +table(['阶段','F²（程序值）','最低压强 (Pa)','参考 LCFS 内 β (%)'],
-                    [[label,sci(force[k]['fsq']),f"{force[k]['p_min']:.6g}",f"{stats[z]['domains']['inner']['beta_percent']:.6f}"] for label,k,z in STAGES],
-                    'SIESTA 三阶段',True)
-                +p('REF 为 DESC 参考平衡。INIT 是 PCHELMS 根据体电流、线圈与边界条件重建的初始状态。'
-                   +f'RES 为电阻段末态，程序接受 {res["accepted_batches"]} 批人工电阻扩散{subs}。'
-                   +f'FINAL 从 RES 重启，关闭电阻后执行 {steps} 次纯理想更新尝试。')
-                +table(['项目','参数与取值'],amp,'运行条件')
+        return (g.io_index(('输入',[('input','参考平衡与外场'),('vessel','真空室与计算壁'),('clearance','线圈间隙')]),
+                           ('计算',[('run','网格与迭代阶段')]),
+                           ('后处理',[('summary','零维量与残差'),('result','终态庞加莱图')]))
                 +h('input','参考平衡与外场')
-                +p('采用'+(g.link(method,name+'的平衡和线圈设置','#geometry') if method else g.link(series.desc,series.case+' 的 '+beta+' 参考平衡','#'+key))+f'。{selector}DESC {escape(ref["DESC"])} 导出 {ns}WOUT 接口数据。{flux}十组线圈按本工作点的电流组合外场。{mgrid}')
-                +note(f'DESC 参考平衡包含独立面电流势。{sheet}WOUT 接口传递体电流，本次 SIESTA 计算没有另加该面电流。REF 与 INIT 的差异包含磁场重建和离散的影响。')
+                +p('采用'+(g.link(method,name+'的平衡','#balance')+'和'+g.link(method,'线圈设置','#coils') if method else g.link(series.desc,series.case+' 的 '+beta+' 参考平衡','#'+key))+f'。{selector}DESC {escape(ref["DESC"])} 导出 {ns}WOUT 接口数据。{flux}十组线圈按本工作点的电流组合外场。{mgrid}')
+                +p('REF 表示 DESC 给出的输入平衡。下文的参考最外闭合磁面（LCFS）和磁轴均取自 REF。')
+                +note(f'DESC 参考平衡包含独立面电流势。{sheet}WOUT 接口传递体电流，本次 SIESTA 计算没有另加该面电流。REF 与 SIESTA 初态 INIT 的差异包含磁场重建和离散的影响。')
                 +h('vessel','真空室与计算壁')+vessel_text()
                 +plot('vessel','真空室几何与参考 LCFS')
                 +h('clearance','TF 线圈的局部间隙')
                 +p('图中每组取一条距原真空室壁最近或穿入最深的线段。TFC10、TFC32 各自沿这条线段落在原真空室内的长度为 42.80 mm 和 8.88 mm，对应的最大穿入深度为 3.418 mm 和 0.133 mm。调整后 TFC70 的最近点转移到另一条线段，整组最小间隙见表。')
                 +opt('tf_clearance','同一线段上缩小真空室前后的三维有符号距离')
-                +p(g.link(loc('files'),'查看输入与真空室数据','#inputs')+'。'))
+                +p(g.link(loc('files'),'查看输入与真空室数据','#inputs')+'。')
+                +h('run','网格、运行参数与迭代阶段')
+                +table(['项目','参数与取值'],amp,'运行条件')
+                +'<ol><li><strong>初始化（INIT）</strong>　PCHELMS 根据体电流、线圈与边界条件重建初始状态。</li>'
+                +f'<li><strong>电阻段（RES）</strong>　程序接受 {res["accepted_batches"]} 批人工电阻扩散{subs}，保存电阻段末态。</li>'
+                +f'<li><strong>纯理想段（FINAL）</strong>　从 RES 重启，关闭电阻，执行 {steps} 次纯理想更新尝试。</li></ol>'
+                +h('summary','各阶段的力残差、最低压强与体平均比压')
+                +p(f'<strong>{stop}。</strong> F² 从 {sci(init["fsq"])} 变为 {sci(fin["fsq"])}，全程{change(init["fsq"], fin["fsq"])}。')
+                +table(['阶段','F²（程序值）','最低压强 (Pa)','参考 LCFS 内 β (%)'],
+                    [[label,sci(force[k]['fsq']),f"{force[k]['p_min']:.6g}",f"{stats[z]['domains']['inner']['beta_percent']:.6f}"] for label,k,z in STAGES],
+                    'SIESTA 三阶段',True)
+                +h('result','终态庞加莱图')
+                +p(f'{stop}。图中追踪 FINAL 磁场，参考 LCFS 和磁轴仅用于对照。'+axis_hint)
+                +plot('final_poincare','终态磁力线、参考 LCFS、磁轴与计算区域')
+                +(p(sampling+g.link(loc('checks'),'查看追踪长度对照','#poincare')+'。') if extended else '')
+                +step_warning()+islands
+                +p(g.link(loc('topology'),'查看各环向位置的庞加莱图和拓扑诊断','#cuts')+'。'))
 
     def balance():
         frac = fin['FSQ_fraction']
@@ -447,29 +457,39 @@ def render_case(g, series, base, beta, method=None):
             additional = p(f'从 INIT 到 FINAL，程序记录的 ∇·B 均方根由 {sci(log_b[0])} 变为 {sci(log_b[1])}，B·∇p 均方根由 {sci(log_p[0])} 变为 {sci(log_p[1])}。')
         phys = load('force96.json')
         common = ''
+        diagnostics = []
         if phys:
             stages = [s for s in ('REF','INIT','RES','FINAL') if s in phys]
             regions = [('0 < ρ < 1','inner'),('0.2 ≤ ρ < 0.9','middle'),('0.9 ≤ ρ < 1','edge')]
+            diagnostics.append(('physical','分区残差'))
             common = (h('physical','同一离散下的力平衡')
                 +p('令 F = J × B − ∇p，J = ∇ × B / μ₀。相对残差 ε = ‖F‖₂ / ‖∇p‖₂ 的两个范数均按体积积分。平行分量为 −b·∇p。')
                 +table(['区域或指标',*stages],[[title,*[f"{phys[z][region]['ratio']:.3%}" for z in stages]] for title,region in regions]+
                   [['内域力密度 RMS (N/m³)',*[f"{phys[z]['inner']['total']:.2f}" for z in stages]]],'统一离散下的力平衡',True)
-                +note('REF 经过谱截断和径向差分。表中数值反映同一离散下的场，近轴精度受网格限制。')
-                +opt('force_profiles','径向力密度、平行与垂直分量及压强梯度')
-                +opt('force_sections','共同截面上的力密度 |J × B − ∇p|'))
+                +note('REF 经过谱截断和径向差分。表中数值反映同一离散下的场，近轴精度受网格限制。'))
+            if has('force_profiles'):
+                diagnostics.append(('radial','一维力密度剖面'))
+                common += h('radial','径向力密度与压强梯度')+plot('force_profiles','径向力密度、平行与垂直分量及压强梯度')
+            if has('force_sections'):
+                diagnostics.append(('sections','二维力密度截面'))
+                common += h('sections','力密度的二维分布')+plot('force_sections','共同截面上的力密度 |J × B − ∇p|')
         row = [[label, sci(x['fsq']),f"{x['peak_rho']:.5f}",f"{x['FSQ_fraction']['edge_.9_to_1']:.2%}",
                 f"{x['FSQ_fraction']['external_gt_1']:.3%}"] for label,x in [('INIT',init),('RES',res),('FINAL',fin)]]
-        return (p(f'F² 在电阻段{change(init["fsq"], res["fsq"])}，纯理想段{change(res["fsq"], fin["fsq"])}。'
-                  +f'终态最大单层贡献位于 ρ = {fin["peak_rho"]:.5f}。参考 LCFS 内边缘区贡献 {frac["edge_.9_to_1"]:.2%}。')
-                +h('history','程序残差与径向分布')
-                +plot('01_force','F² 沿迭代的变化与各径向网格层的贡献')
-                +p('F² 取 SIESTA 未作列缩放的 MHD 力残差，由协变与逆变力谱收缩并按体积加权。表中最大贡献层和区域份额均指同一阶段的 F²。')
-                +table(['阶段','F²','峰值 ρ','0.9 ≤ ρ ≤ 1','ρ > 1'],row,'径向残差分布',True)
-                +h('energy','步长与约束')
+        return (g.io_index(('计算',[('energy','迭代与约束'),('history','程序力残差')]),
+                           ('后处理',diagnostics))
+                +h('energy','迭代步长与压强约束')
+                +p('以'+g.link(loc(''),'输入与计算','#run')+'中的三阶段记录为依据，分别检查迭代过程和终态力平衡。')
                 +opt('history','磁能、内能、总势能、最低压强、位移与约束误差')
                 +p(f'电阻扩散接受 {res["accepted_batches"]} 批，拒绝 {res["rejected_batches"]} 批。'
                     +f'纯理想段因压力约束更换方向 {fin["replaced_direction"]} 次，记录到 {fin["unchanged_steps"]} 次零位移。重启时第一次残差评估不计为更新。')
-                +additional+common)
+                +additional
+                +h('history','程序力残差与逐层贡献')
+                +p('F² 取 SIESTA 未作列缩放的 MHD 力残差，由协变与逆变力谱收缩并按体积加权。表中最大贡献层和区域份额均指同一阶段的 F²。')
+                +table(['阶段','F²','峰值 ρ','0.9 ≤ ρ ≤ 1','ρ > 1'],row,'径向残差分布',True)
+                +p(f'F² 在电阻段{change(init["fsq"], res["fsq"])}，纯理想段{change(res["fsq"], fin["fsq"])}。'
+                  +f'终态最大单层贡献位于 ρ = {fin["peak_rho"]:.5f}。参考 LCFS 内边缘区贡献 {frac["edge_.9_to_1"]:.2%}。')
+                +plot('01_force','F² 沿迭代的变化与各径向网格层的贡献')
+                +common)
 
     def profiles():
         diff = stats.get('initial_to_final',{})
@@ -498,22 +518,37 @@ def render_case(g, series, base, beta, method=None):
         for label,_,st in STAGES:
             x = stats[st]
             current.append([label,f'{x["Iphi_lcfs_A_lininterp"]/1000:.5f}',f'{x["absolute_J_rms_outside_Am2"]/1000:.5g}'])
-        return (p('ρ 在参考 LCFS 内为归一化环向磁通的平方根，ρ > 1 标记外扩网格。迭代后仍使用参考几何，同一 ρ 上的点可能属于不同磁力线或磁岛。')
-                +g.toc(('pressure','压强'),('current','电流'),('exterior','外域'))
-                +h('pressure','压强与壳内变化')+contrast
-                +plot('pressure','壳平均压强、差值、径向导数与角向标准差')
-                +duo('thermal','压强与环向体电流')
+        thermal = duo('thermal','压强与环向体电流')
+        parallel = duo('parallel','平行电流和电流密度模')
+        planes = []
+        if thermal:
+            planes.append(('thermal','压强与环向电流'))
+        if parallel:
+            planes.append(('parallel','平行电流'))
+        if has('field_strength'):
+            planes.append(('field','磁场强度'))
+        return (g.io_index(('后处理',[('integrals','比压与电流'),('differences','初末态差异')]),
+                           ('一维剖面',[('pressure','压强'),('current','电流'),('exterior','近轴与外域')]),
+                           ('二维截面',planes),
+                           ('数值核验',[('minimum','最低压强')] if dense else []))
+                +h('integrals','体平均比压与包围电流')
+                +p('ρ 在参考 LCFS 内为归一化环向磁通的平方根，ρ > 1 标记外扩网格。迭代后仍使用参考几何，同一 ρ 上的点可能属于不同磁力线或磁岛。')
                 +p('β 按 2μ₀∫p dV / ∫B² dV 计算。'
                    +f'终态在参考 LCFS 内为 {sf["domains"]["inner"]["beta_percent"]:.6f}%，计入外域后为 {sf["domains"]["all"]["beta_percent"]:.6f}%。')
-                +h('current','电流密度与包围电流')
-                +plot('current','环向、平行电流密度及包围电流')
-                +p('Jφ 为柱坐标物理分量，J∥ = J·B / |B|，J∥/B = J·B / B²。后两者采用体积权重。REF 只包含体电流。J∥ 代表总平行电流，不能直接解释为自举电流。')
-                +duo('parallel','平行电流和电流密度模')
-                +h('exterior','近轴与参考边界外侧')
-                +opt('exterior','近轴电流、外压与参考边界外电流')
                 +table(['阶段','参考 LCFS 包围电流 (kA)','外域 |J| RMS (kA/m²)'],current,'环流和外域电流', True)
                 +p('SIESTA 的包围电流在参考 LCFS 相邻的两个半网格层间插值。外域电流密度 RMS 排除 LCFS 和计算壁两层。')
-                +dense+((h('field','磁场强度')+plot('field_strength','磁场强度与局部差异')) if has('field_strength') else ''))
+                +h('differences','壳平均量与三维场的变化')+contrast
+                +h('pressure','压强剖面与壳内变化')
+                +plot('pressure','壳平均压强、差值、径向导数与角向标准差')
+                +h('current','电流密度与包围电流')
+                +p('Jφ 为柱坐标物理分量，J∥ = J·B / |B|，J∥/B = J·B / B²。后两者采用体积权重。REF 只包含体电流。J∥ 代表总平行电流，不能直接解释为自举电流。')
+                +plot('current','环向、平行电流密度及包围电流')
+                +h('exterior','近轴与参考边界外侧')
+                +opt('exterior','近轴电流、外压与参考边界外电流')
+                +(h('thermal','压强与环向体电流截面')+thermal if thermal else '')
+                +(h('parallel','平行电流与电流密度模截面')+parallel if parallel else '')
+                +(h('field','磁场强度截面')+plot('field_strength','磁场强度与局部差异') if has('field_strength') else '')
+                +(h('minimum','角向网格加密后的最低压强')+dense if dense else ''))
 
     def common_roots(check):
         return [x for x in check['rows'] if x['native'] is not None and x['alternate'] is not None]
@@ -524,7 +559,7 @@ def render_case(g, series, base, beta, method=None):
         assert set(checks)=={ratio for ratio in review_ratios if Fraction(ratio) in detected}
         if not checks:
             return note('本次筛查在 |ι| = '+'、'.join(review_ratios)+' 处未检出符合条件的截点，'
-                        '因此这四组没有可供独立积分和插值复核的轨道。未检出不能排除磁岛存在。')
+                        '这些共振没有可供独立积分和插值复核的轨道。未检出不能排除磁岛存在。')
         def points(values):
             return sorted((a['kind'], *[float(a[k]) for k in ('phi_deg','u_deg','rho','R')]) for a in values)
         table_rows = []
@@ -612,12 +647,12 @@ def render_case(g, series, base, beta, method=None):
                 partial.append('终态检出的 '+'、'.join(absent)+' 周期轨道在 DESC 参考剖面上没有对应的有理面')
             if partial:
                 result += note('。'.join(partial)+'。筛查范围有限，未检出某类点不能排除其存在。')
+        verify = ''
         if method or (path/'orbit_checks.json').is_file():
-            summary = orbit_checks(detected)
+            verify = orbit_checks(detected)
             if has('periodic_map'):
-                summary += (opt('periodic_map','终态庞加莱截面与周期轨道的返回点')
-                            +p('符号区分 O 型和 X 型点，颜色区分绕转数。沿已识别的轨道补全各次返回点，同一条轨道可在截面上出现多次。'))
-            result = summary+(g.sub('周期截点与 Greene 留数') if orbits else '')+result
+                result += (plot('periodic_map','终态庞加莱截面与周期轨道的返回点')
+                           +p('符号区分 O 型和 X 型点，颜色区分绕转数。沿已识别的轨道补全各次返回点，同一条轨道可在截面上出现多次。'))
         check = load('half_check.json')
         if check and not (path/'orbit_checks.json').is_file():
             assert check['case']==key and check['ratio']=='1/2' and check['return_field_periods']==4
@@ -632,7 +667,7 @@ def render_case(g, series, base, beta, method=None):
                 matched = [row[field] for row in rows if row[field] is not None]
                 change_rho = max((abs(a['delta_rho']) for a in matched), default=None)
                 checks.append([title,f'{len(matched)} / {len(rows)}',sci(change_rho)])
-            result += (p(f'对 1/2 周期点另做三项复核。用 DOP853 直接求和磁场傅里叶级数并积分四个场周期，'
+            verify = (p(f'对 1/2 周期点另做三项复核。用 DOP853 直接求和磁场傅里叶级数并积分四个场周期，'
                          f'{len(rows)} 个截点均绕极向一圈，最大闭合误差为 {sci(max(row["dop_gap_m"] for row in rows))} m。')
                        +p(f'再将每场周期步数加密至 {check["refined_steps_per_field_period"]} 步，分别用两种保持离散散度约束的径向插值重新找根。'
                           '在相同对称截面和极向射线上，选取与原截点同型、距原位置 |Δρ| < 0.01 的最近根。')
@@ -641,7 +676,7 @@ def render_case(g, series, base, beta, method=None):
             unmatched = [f'{a["kind"]} 型点（ρ = {a["rho"]:.5f}，φ = {a["phi_deg"]:g}°）'
                          for a in rows if a['alternate'] is None]
             if unmatched:
-                result += note('改用三次插值后，'+'、'.join(unmatched)+' 未在指定范围内匹配到同型根。'
+                verify += note('改用三次插值后，'+'、'.join(unmatched)+' 未在指定范围内匹配到同型根。'
                                '这些截点对插值选择敏感，不能据此断定对应周期轨道消失。')
         for name,label in [('periodic_3_7','3/7 周期轨道'),('edge_2_5','2/5 边缘结构'),
                            ('periodic_1_2','1/2 周期轨道'),('periodic_4_9','4/9 周期轨道')]:
@@ -658,7 +693,7 @@ def render_case(g, series, base, beta, method=None):
             scope += note(f'|ι| = 8/15 对应的最低阶全环谐波为 (m, n) = (15, 8)，本次 SIESTA 平衡的极向谱只保留到 M = {sf["mpol"]}。'
                           '将 dρ/dφ 用直磁力线角重新分解可出现该谐波，非线性场线映射也可出现相应周期轨道。'
                           '两种现象都不能说明原生磁场谱已解析 m = 15 分量。')
-        return h('islands','终态周期结构')+scope+result
+        return h('islands','终态周期轨道与 Greene 留数')+scope+result, verify
 
     def winding_check():
         traces = records('final_transform.csv')
@@ -705,7 +740,7 @@ def render_case(g, series, base, beta, method=None):
         if near_axis:
             locations += p(f'磁轴和 WOUT 第一个非轴全网格面（ρ = {first:.5f}）之间的共振位置对径向采样敏感。')
         locations += p('参考有理面提供追踪线索。终态是否存在磁岛，还需检查该磁场的返回点和周期轨道。')
-        periodic = orbit_tables(roots)
+        periodic, verify = orbit_tables(roots)
         scans = gallery([('section_'+str(i),'φ = '+f'{val:g}°') for i,val in enumerate(tr['phi_deg'])],' cuts')
         if not scans:
             scans = plot('final_poincare','终态庞加莱截面')
@@ -753,7 +788,7 @@ def render_case(g, series, base, beta, method=None):
         flux = next((r for r in records('normal_rms.csv') if abs(float(r['rho_ref'])-1)<1e-9),None)
         bn = ''
         if flux:
-            bn = (h('spectrum','参考面法向场')
+            bn = (h('spectrum','参考面法向场的径向与角向分布')
                  +p(f'取参考面的单位外法线 n，计算 Bₙ = B·n。终态在参考 LCFS 上的 Bₙ/|B| 面积加权均方根为 {float(flux["FINAL"]):.5%}。参考面的法向场包含磁面几何位移的影响。')
                  +opt('normal','参考面法向磁场与径向分布'))
             if (path/'radial_harmonics.csv').exists():
@@ -766,27 +801,32 @@ def render_case(g, series, base, beta, method=None):
         intro = (sampling+g.link(loc('checks'),'查看追踪长度与步长检验','#poincare')+'。' if extended else
                  f'终态共追踪 {rate["seeds"]} 条磁力线，{rate["survive"]} 条达到 {tr["periods"]} 个场周期的上限。'
                  +g.link(loc('checks'),'积分与插值检查','#tracking')+' 给出分区计数与步长敏感性。')
-        return (p(f'{stop}。'+intro)
-                +g.toc(('cuts','终态截面'),('iota','旋转变换'),
-                       *([('islands','周期轨道')] if periodic else []),
-                       ('escape','磁轴与出界'),*([('spectrum','法向场')] if bn else []))
-                +h('cuts','终态磁力线截面')
+        surfaces = [('iota','旋转变换与共振')]
+        if bn:
+            surfaces.append(('spectrum','法向场与径向谱'))
+        return (g.io_index(('输入与计算',[('tracing','终态磁场与追踪范围')]),
+                           ('磁面诊断',surfaces),
+                           ('庞加莱图',[('cuts','环向截面与展开图'),('escape','磁轴与出界'),('islands','周期轨道与留数')]),
+                           ('数值核验',[('orbit-checks','周期点复核')] if verify else []))
+                +h('tracing','终态磁场与追踪范围')
+                +p('本页从'+g.link(loc(''),'纯理想段末态 FINAL','#summary')+f' 的磁场出发。{stop}。'+intro)
+                +p(f'半网格可插值范围为 {tr["half_grid_support"][0]:.6g} ≤ ρ ≤ {tr["half_grid_support"][1]:.6g}，计算壁位于 ρ = {wall_rho:.6g}。'
+                    +'磁力线离开插值范围时停止追踪。出界不能确定实际撞壁位置，追满有限圈数也不能证明磁面闭合。')
+                +h('iota','旋转变换剖面与共振位置')
+                +(p(f'有限程绕转和磁轴附近的追踪统计沿用独立的基准样本，共 {tr["seeds"]} 个起点，最长 {tr["periods"]} 个场周期。') if extended else '')
+                +p(f'DESC 在 0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围为 {scan["min_mid"]:.5f} 至 {scan["max_mid"]:.5f}。DESC 和 WOUT 的极角方向相反，这里比较旋转变换的绝对值。')
+                +locations+winding_check()+winding
+                +bn
+                +h('cuts','终态庞加莱图与参考网格展开图')
                 +(p('在 φ = 90° 的截面上可见内侧的五岛结构。下方展开图与周期轨道图的底图使用同一组长程落点。') if extended else '')
                 +step_warning()
                 +p('实线标出参考 LCFS。计算边界与真空室的关系见'+g.link(loc(''),'真空室与计算壁','#vessel')+'。点击图片可查看大图。')
                 +scans+opt('poincare_rho_u','φ = 0° · 终态在参考网格坐标上的返回点')
-                +h('iota','旋转变换与共振位置')
-                +(p(f'有限程绕转和磁轴附近的追踪统计沿用独立的基准样本，共 {tr["seeds"]} 个起点，最长 {tr["periods"]} 个场周期。') if extended else '')
-                +p(f'DESC 在 0.2 ≤ ρ ≤ 0.9 内的 |ι| 范围为 {scan["min_mid"]:.5f} 至 {scan["max_mid"]:.5f}。DESC 和 WOUT 的极角方向相反，这里比较旋转变换的绝对值。')
-                +locations+winding
-                +winding_check()
-                +periodic
-                +h('escape','磁轴与追踪边界')
+                +h('escape','拟合磁轴与磁力线出界')
                 +axis_text+opt('axis_retention','终态磁轴与追踪范围')
                 +opt('exit_map','双向首次离开磁场插值区的时间')+exit_text
-                +p(f'半网格可插值范围为 {tr["half_grid_support"][0]:.6g} ≤ ρ ≤ {tr["half_grid_support"][1]:.6g}，计算壁位于 ρ = {wall_rho:.6g}。'
-                    +'磁力线离开插值范围时停止追踪。出界不能确定实际撞壁位置，追满有限圈数也不能证明磁面闭合。')
-                +bn)
+                +periodic
+                +(h('orbit-checks','周期点的积分与插值复核')+verify if verify else ''))
 
     def refinement():
         if not finer:
@@ -864,59 +904,80 @@ def render_case(g, series, base, beta, method=None):
         if vessel.get('wall_error_m') is not None:
             wall_check = f'几何核验记录的壁面偏差为 {sci(vessel["wall_error_m"])} m。'
         source = p('本工作点'+mode+'。'+wall_check+'真空室原始数据的 SHA-256 前 16 位为 <code>'+escape(vessel['source_sha256'][:16])+'</code>。')
-        return (p('磁场重建、平衡迭代和磁力线追踪的误差来源不同。以下验证使用该工作点的实际终态。')
-                +build_notes()+axis_current_check()
-                +h('resolution','平衡和几何')
+        near_axis = axis_current_check()
+        tests = [('build','程序与数值设置')]
+        if near_axis:
+            tests.append(('axis-current','近轴电流转换'))
+        integration = [('tracking','积分与插值')]
+        if finer:
+            integration.append(('refinement','步长加密'))
+        if extended:
+            integration.append(('poincare','庞加莱图的追踪长度'))
+        return (g.io_index(('输入',tests),('平衡计算',[('resolution','几何与力残差')]),
+                           ('磁力线追踪',integration),('结论',[('limits','适用范围')]))
+                +p('磁场重建、平衡迭代和磁力线追踪的误差来源不同。先核实输入和求解精度，再用本工作点的终态磁场检验追踪结果。')
+                +build_notes()+near_axis
+                +h('resolution','计算壁几何与终态力残差')
                 +source
                 +p(f'终态 F² 为 {sci(fin["fsq"])}，设定容差为 {sci(fin["ftol"],1)}。'+g.link(loc('balance'),'检查残差所在区域','#history')+'。')
                 +opt('controls','平衡网格与电阻参数对照')
-                +poincare_checks()
                 +h('tracking',f'基准追踪 · {tr["seeds"]} 个起点，{tr["periods"]} 个场周期' if extended else '终态磁力线追踪')
                 +p(f'以几何环向角 φ 为自变量，使用雅可比加权的逆变磁场分量求 dρ/dφ 和 du/dφ。按离散散度约束在半网格间重建径向磁通。'
                    +f'每场周期用 RK4 积分 {tr["steps_per_period"]} 步，单步为 {tr["step_deg"]:.8g}°。最长追踪 {tr["periods"]} 个场周期，合 {tr["periods"]/sf["nfp"]:g} 个完整环向圈。')
                 +table(['起点范围','总数','追满','内侧出界','外侧出界','其他终止'],rows,'终态追踪计数',True)
                 +(table(['验证项目','结果'],sensitivity,'磁力线追踪误差') if sensitivity else '')
                 +p(f'按每场周期 {coarse_steps}、{fine_steps} 步将同一组起点各追踪至多 {tr["periods"]} 个场周期，比较 φ = 0° 上两次均有记录的同序落点。'+detail+'径向插值方式也会影响结果，整体统计量不能保证每一条轨迹的长程精度。')
-                +refinement()
+                +refinement()+poincare_checks()
                 +h('limits','适用范围')
                 +p('改变步长主要检查积分误差。长程落点差还包含相位积累，磁力线追踪不能消除初始体电流投影、面电流处理和有限分辨率的影响。')
                 +note('岛宽和终态磁面需要独立的平衡网格收敛检验。离散工作点的结果不能直接用于判断连续升压过程。'))
 
     def files():
         groups = [
-            ('inputs','运行参数与真空室',[
-                ('reference.json','参考平衡、线圈电流与程序校验值'),('initial.jcf','初始化'),('resist.jcf','电阻段'),('ideal.jcf','纯理想段'),
-                ('tf_clearance.json','TF 中心线极值与位置'),('vessel.json','真空室来源与计算壁核验'),('vessel_full.dat','调整后的 SIESTA 真空室输入'),('vacuum_vessel.txt','原始真空室傅里叶系数'),
-                ('mgrid_input.dat','外场网格参数'),('numerics.patch','本算例两项数值修改'),
-                ('fine.jcf','加密初始化'),('fine6.jcf','加密电阻段'),('eta3.jcf','三倍初始电阻')]),
-            ('field','力平衡与剖面',[
-                ('iteration.csv','逐步能量与误差'),('force_history.csv','电阻前后 F²'),('force_radial.csv','各层残差贡献'),('force.json','主算例三阶段'),('controls.json','检查点对照'),
-                ('radial96.csv','共同离散下的力分量'),('force96.json','分区残差'),('pressure.csv','压强及导数'),('current.csv','电流剖面'),('summary.json','壳平均和体积积分')]),
-            ('lines','法向场与终态轨迹',[
-                ('normal_rms.csv','参考面法向场'),('radial_harmonics.csv','径向谐波'),('normal_checks.json','法向场验证'),('transform_ref.csv','参考旋转变换与磁剪切'),
-                ('half_check.json','1/2 周期点独立积分和插值复核'),
-                ('orbit_checks.json','重点周期轨道的独立积分和插值复核'),
-                ('step_check_8192.json','庞加莱图的加密起点与 8192 个场周期步长检验'),
-                ('length_check.json','内侧岛链的追踪长度与绕岛周期'),
-                ('alternate_check.json','岛内轨迹的径向插值复核'),
-                ('step_2048.json','基准追踪每场周期 1024 与 2048 步的分区对照' if extended else '每场周期 1024 与 2048 步的长程分区对照'),
-                ('axis_search.json','对称截面上的单场周期固定点搜索与拟合轴核对'),
-                ('final_axis.csv','拟合磁轴'),('final_transform.csv','绕拟合磁轴的几何角绕转'),('final_winding.csv','参考网格角绕转'),('final_residues.csv','终态留数复核'),
+            ('输入','inputs','参考平衡、线圈与真空室',[
+                ('reference.json','参考平衡、线圈电流与程序校验值'),('mgrid_input.dat','外场网格参数'),
+                ('vacuum_vessel.txt','原始真空室傅里叶系数'),('vessel_full.dat','调整后的 SIESTA 真空室输入'),
+                ('vessel.json','真空室来源与计算壁核验'),('tf_clearance.json','TF 中心线极值与位置')]),
+            ('计算','settings','运行参数与程序设置',[
+                ('initial.jcf','初始化'),('resist.jcf','电阻段'),('ideal.jcf','纯理想段'),
+                ('numerics.patch','本算例两项数值修改'),('fine.jcf','加密初始化'),
+                ('fine6.jcf','加密电阻段'),('eta3.jcf','三倍初始电阻')]),
+            ('计算','field','迭代与力平衡',[
+                ('iteration.csv','逐步能量与误差'),('force_history.csv','电阻前后 F²'),('force.json','主算例三阶段'),
+                ('force_radial.csv','各层残差贡献'),('radial96.csv','共同离散下的力分量'),
+                ('force96.json','分区残差'),('controls.json','检查点对照')]),
+            ('后处理','profiles','积分量与径向剖面',[
+                ('summary.json','壳平均和体积积分'),('pressure.csv','压强及导数'),('current.csv','电流剖面'),
+                ('transform_ref.csv','参考旋转变换与磁剪切'),('normal_rms.csv','参考面法向场'),
+                ('radial_harmonics.csv','径向谐波'),('normal_checks.json','法向场验证')]),
+            ('后处理','lines','终态轨迹与出界统计',[
                 ('final_tracing.json','基准追踪的 309 个起点与 512 个场周期统计' if extended else '终态轨迹收敛检查'),
+                ('final_axis.csv','拟合磁轴'),('final_transform.csv','绕拟合磁轴的几何角绕转'),
+                ('final_winding.csv','参考网格角绕转'),('exit_map.csv.gz','双向首次出界时间'),('exit_by_radius.csv','分层计数')]),
+            ('后处理','islands','周期轨道与留数',[
+                *((name, f'{frac} 留数') for frac,name in residues),('widths_3_7.csv','3/7 局部全宽')]),
+            ('数值核验','tracking','积分步长与追踪长度',[
                 ('step_1024.json','基准追踪步长减半复核' if extended else '步长减半的全程复核'),
-                *((name, f'{frac} 留数') for frac,name in residues), ('widths_3_7.csv','3/7 局部全宽'),
-                ('exit_map.csv.gz','双向首次出界时间'),('exit_by_radius.csv','分层计数'),('exit_check.json','出界图复核')])]
+                ('step_2048.json','基准追踪每场周期 1024 与 2048 步的分区对照' if extended else '每场周期 1024 与 2048 步的长程分区对照'),
+                ('step_check_8192.json','庞加莱图的加密起点与 8192 个场周期步长检验'),
+                ('length_check.json','内侧岛链的追踪长度与绕岛周期'),('exit_check.json','出界图复核')]),
+            ('数值核验','matching','磁轴、周期点与插值',[
+                ('axis_search.json','对称截面上的单场周期固定点搜索与拟合轴核对'),
+                ('final_residues.csv','终态留数复核'),('half_check.json','1/2 周期点独立积分和插值复核'),
+                ('orbit_checks.json','重点周期轨道的独立积分和插值复核'),('alternate_check.json','岛内轨迹的径向插值复核')])]
         names = {f.name for f in path.iterdir() if f.is_file() and not f.name.startswith('.')}
-        missing = names - {name for _,__,xs in groups for name,_ in xs}
+        missing = names - {name for _,_,_,xs in groups for name,_ in xs}
         assert not missing, ('Files need labels or removal',base,missing)
-        entries = ''
-        for slug,title,rows in groups:
+        links, entries = {}, []
+        for category,slug,title,rows in groups:
             files = [download(name,desc)+'　<code>'+escape(name)+'</code>' for name,desc in rows if name in names]
             if files:
-                entries += h(slug,title)+g.items(*files)
-        return (p('各表保留原始精度。长度使用 m 或表头注明的 mm，压强为 Pa，电流密度为 A/m²。角度、状态与积分上限见各字段。缺失值表示没有对应采样。')
-             +note('网页提供运行参数与诊断数据。HDF5 参考平衡、WOUT、MGRID、完整检查点和逐条落点保留在计算服务器。仅下载参数文件无法独立重跑。')
-             +entries)
+                links.setdefault(category,[]).append((slug,title))
+                entries.append(h(slug,title)+g.items(*files))
+        return (g.io_index(*links.items())
+                +p('各表保留原始精度。长度使用 m 或表头注明的 mm，压强为 Pa，电流密度为 A/m²。角度、状态与积分上限见各字段。缺失值表示没有对应采样。')
+                +note('网页提供运行参数与诊断数据。HDF5 参考平衡、WOUT、MGRID、完整检查点和逐条落点保留在计算服务器。仅下载参数文件无法独立重跑。')
+                +''.join(entries))
 
     functions = [home,balance,profiles,topology,checks,files]
     for i,((slug,title),fn) in enumerate(zip(PAGES,functions)):
