@@ -36,7 +36,7 @@ def _read(g):
     for aa, bb, s in zip(zip(*a), zip(*b), scans):
         g.check_column(aa, bb, s)
         assert float(aa[0]) == 1.4 and s['grid_size'] == 110
-    # Both series reuse the original Case1 1.4% equilibrium, independent of position.
+    # Both series reuse the original 1.4% equilibrium, independent of position.
     i = keys.index('x0000')
     ref = g.scan[-1]
     assert scans[i]['rho_unstable'] == ref['rho_unstable']
@@ -120,7 +120,7 @@ def render_series(g, *, validation='', globals_table='', operating='', rational=
     residual = (
         g.h('series-residual','力平衡、边界与自举电流残差')
         + g.para(subject + '各组均以名义 ⟨β⟩ = 1.4% 比较，物理量与单位沿用'
-                 + g.link(g.D, 'Case1 参考平衡') + '。')
+                 + g.link(g.D, g.D.split('/')[0]+' 参考平衡') + '。')
         + g.para('体力残差取 55 阶求积结果。边界三项取每场周期 192 × 192 的面积均值、均方根及采样峰值。'
                  'Redl 残差分别按 dρ 和 d(ρ²) 加权，表末取 81 面与 161 面两组网格上四项误差的最大值。'
                  '归一化定义见' + g.link(g.P, 'DESC 数值精度', '#residual') + '。')

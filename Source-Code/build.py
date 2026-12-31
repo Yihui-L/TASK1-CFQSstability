@@ -6,6 +6,7 @@ from current_islands import render_current_islands
 from transition import render_transition
 from bootstrap_scan import render_bootstrap
 import ballooning as bal
+import case2_study as study
 from pathlib import Path
 from html import escape as esc, unescape
 from urllib.parse import quote
@@ -40,10 +41,25 @@ OPTIMIZATIONS={
     O1:METHODS[O1],ISLANDS[O1]:'以单纯形变后的 DESC 平衡为输入，检查终态庞加莱截面、有理面和周期轨道。',
     O2:METHODS[O2],ISLANDS[O2]:'以剖面调整后的 DESC 平衡为输入，检查终态磁场、力平衡和周期轨道的数值敏感性。',
 }
-NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS,*ANALYSES],'Case2':[D2,I2],**{'Case'+str(i):[] for i in range(3,7)}}
+def in_case2(path):
+    assert path.startswith('Case1/')
+    return 'Case2/'+path.split('/',1)[1]
+O21,O22,TRANSITION2,BOOTSTRAP2=map(in_case2,(O1,O2,TRANSITION,BOOTSTRAP))
+ISLANDS2={in_case2(k):in_case2(v) for k,v in ISLANDS.items()}
+METHODS2={in_case2(k):v for k,v in METHODS.items()}
+OPTIMIZATIONS2={
+    O21:METHODS2[O21],ISLANDS2[O21]:'方法一终态的磁岛分析输入与平衡核验。',
+    O22:METHODS2[O22],ISLANDS2[O22]:'方法二终态的磁岛分析输入与平衡核验。',
+}
+ANALYSES2={
+    TRANSITION2:'连接参考平衡与方法二终态，逐点求解自洽电流和自由边界，跟踪失稳区的变化。',
+    BOOTSTRAP2:'固定参考压强，改变温度和密度的比例，比较自举电流、磁剪切和气球模。',
+}
+NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS,*ANALYSES],'Case2':[D2,I2,*OPTIMIZATIONS2,*ANALYSES2],**{'Case'+str(i):[] for i in range(3,7)}}
 TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA'}
 TITLES.update({path:path.split('/')[-1] for path in OPTIMIZATIONS})
 TITLES.update({path:path.rsplit('/',1)[-1] for path in ANALYSES})
+TITLES.update({path:path.split('/')[-1] for path in (*OPTIMIZATIONS2,*ANALYSES2)})
 COLS=['#2473a5','#7457a4','#148176','#bc4544','#c26a08','#69513c','#b03483']
 bms=['%.1f%%'%(k/10) for k in range(2,15,2)]
 def read(path):
@@ -138,6 +154,7 @@ def method_data(path):
         assert all(abs(float(data['b'][j])-float(b[j][-1]))<1e-8 for j in (17,18))
     return data
 results={path:method_data(path) for path in METHODS}
+results.update({path:study.method_data(site_api,path) for path in METHODS2})
 bal.check_transition(read(TRANSITION+'/path.json'),ref_spectra[-1],results[O2]['spectrum'])
 
 def link(path,label=None,frag=''):
@@ -233,6 +250,8 @@ def home():
       +sub('1.4% 比压下的剖面、自举电流与磁岛分析')+directory(ANALYSES.items())
       +'<h2 class="rule">Case2</h2>'+directory([(D2,'在相同的七个名义比压下，采用四次幂温密剖面，比较自由边界平衡、旋转变换与局部理想气球模。'),
         (I2,'查看 '+siesta2.label+' 的自由边界计算、力残差、压强与电流剖面、终态庞加莱截面和周期轨道。')])
+      +sub('1.4% 比压下的两种优化')+directory(OPTIMIZATIONS2.items())
+      +sub('1.4% 比压下的剖面与电流扫描')+directory(ANALYSES2.items())
       +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
       +figure('section-b14','磁面截面 · ⟨β⟩ = 1.4%','Case1 两个环向位置的有限比压与真空磁面',D,True)
       +f'<p id="spotlight-values" class="selected-values" aria-live="polite">{line(6)}</p></aside></div>')
@@ -422,7 +441,7 @@ def case1_outcome():
     first=scan[-1]
     count=first['unstable']
     if all(d['checks']['valid_after']==count and max(d['checks']['lambda_optimized'])<0
-           and d['scan']['unstable']==0 for d in results.values()):
+           and d['scan']['unstable']==0 for d in (results[O1],results[O2])):
         return (f"参考平衡有 {first['visible']} 个有效面，{count} 个面出现正值。"
                 f"这 {count} 个面在两种优化后均保留在有效区间内，本征值全部转负。"
                 "两种终态的其他有效采样面也未检出正值。")
@@ -555,7 +574,8 @@ def case2():
     return (para('Case2 的参考剖面取 k = 2、q = 1、η = 0.01。密度与温度的归一化形状为 1 − 0.99ρ⁴，总压强的归一化形状为 (1 − 0.99ρ⁴)²。')
        +io_index(('输入',[('input','剖面形状与初值')]),
                  ('参考平衡',[('desc','DESC 自由边界平衡'),('siesta','SIESTA 与磁场拓扑')]),
-                 ('后处理',[('ballooning','局部理想气球模')]))
+                 ('后处理',[('ballooning','局部理想气球模')]),
+                 ('1.4% 比压',[('methods','气球模优化'),('analyses','剖面与电流扫描')]))
        +h('input','剖面形状与初值')
        +para('沿用 Case1 的七个名义比压点。以各点对应的几何和电流为初值，代入 Case2 的温密剖面，重新求解自由边界平衡与自举电流。')
        +h('desc','参考平衡 DESC')
@@ -565,7 +585,13 @@ def case2():
        +h('siesta','参考平衡 SIESTA')
        +directory([(I2,siesta2.label+' 共用同一真空室。各点采用对应的 DESC 平衡和线圈电流，分别给出力残差、剖面变化与终态磁场拓扑。')])
        +h('ballooning','局部理想气球模')
-       +bal.case2_overview(site_api,case2_spectra))
+       +bal.case2_overview(site_api,case2_spectra)
+       +h('methods','1.4% 比压 · 气球模优化')
+       +study.comparison(site_api)
+       +directory(OPTIMIZATIONS2.items())
+       +h('analyses','1.4% 比压 · 剖面与电流扫描')
+       +para('两条路径都从同一个参考平衡出发。分析一允许压强形状改变，分析二在每个径向位置保持压强不变。')
+       +directory(ANALYSES2.items()))
 
 def axis_summary(bb):
     def change(name,values,unit):
@@ -631,8 +657,10 @@ def desc2():
 def optimization():
     data=results[here]
     checks=data['checks']
-    detail=checks['line_refinement']
-    fixed=here==O1
+    second=here in METHODS2
+    ref_a,ref_b,ref_scan=case2_reference if second else (a,b,scan)
+    fixed=here in (O1,O21)
+    ref_path,pathway=(D2,TRANSITION2) if second else (D,TRANSITION)
     qa0,qa1=checks['QA_edge']
     delta=(qa1/qa0-1)*100
     change='上升' if delta>0 else '下降'
@@ -641,7 +669,7 @@ def optimization():
     label='方法一' if fixed else '方法二'
     def pair(reference,values):
         return [[original[-1],value] for original,value in zip(reference,values)]
-    tables=desc_tables(pair(a,data['a']),pair(b,data['b']),[scan[-1],data['scan']])
+    tables=desc_tables(pair(ref_a,data['a']),pair(ref_b,data['b']),[ref_scan[-1],data['scan']])
     def compare(key):
         return matrix(*tables[key],columns=['指标','参考平衡',label])
     ne,te=float(data['eta_n']),float(data['eta_T'])
@@ -652,13 +680,13 @@ def optimization():
     thermal=('固定参考平衡的密度与温度剖面，包括轴值。总压强剖面 p = 2enT 也保持不变。'
              if fixed else
              '密度与温度分别用最高 10 阶的 ρ 偶次多项式表示，独立调整系数。两条剖面都要求单调不增、磁轴处一阶导数为零，且各自满足'+link(S,'边缘约束','#eta')+'。')
-    return (para('从 Case1 名义 ⟨β⟩ = 1.4% 的'+link(D,'DESC 参考平衡','#stability')+'出发。'+METHODS[here])
+    return (para('从 '+ref_path.split('/')[0]+' 名义 ⟨β⟩ = 1.4% 的'+link(ref_path,'DESC 参考平衡','#stability')+'出发。'+(METHODS2 if second else METHODS)[here])
         +io_index(('输入',[('method','初态与优化变量')]),
                   ('计算',[('objectives','目标与采样'),('residual','平衡残差')]),
                   ('零维参数',[('balance','平衡参数'),('coils','线圈与面电流'),('operating','温密与碰撞率')]),
                   ('一维剖面',[('profiles','温密、压强与电流密度'),('rational','旋转变换与有理面'),('transport','QA 与输运'),('stability','Mercier 与气球模')]),
                   ('二维截面',[('geometry','磁面与 Boozer 场强')]),
-                  ('数值核验',[('window','局部窗口'),('along','沿场加密')]))
+                  ('数值核验',[('window','外侧磁面' if second else '局部窗口'),('along','沿场加密')]))
         +h('method','初态与优化变量')
         +para('起点采用原参考平衡的 LCFS、线圈电流和温密剖面。固定线圈位置与形状。')
         +items('调整各组线圈电流、末闭合磁面（LCFS）形状、等离子体电流剖面、总环向磁通 Ψ 和面电流势。平衡取 L = M = N = 12，面电流势的周期部分取 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。净环向面电流 I<sub>sheet</sub> 固定为零。',
@@ -668,7 +696,7 @@ def optimization():
                '<strong>自由边界与自举电流。</strong>用 DESC 的 <code>ForceBalance</code> 约束体内力平衡，按 <code>BoundaryError</code> 默认归一化处理法向磁场、总压和面电流的安培定律残差。要求自举电流满足 QA–Redl 自洽条件。',
                '<strong>旋转变换与气球模。</strong>全域要求 |ι| &lt; 1，且在 0.2 ≤ ρ ≤ 0.9 内保持 4/8 &lt; |ι| &lt; 4/7。针对参考平衡失稳区内的代表磁面优化局部理想气球模，目标为 λ<sub>max</sub> ≤ 0。',
                '<strong>次要目标。</strong>尽量扩大 Mercier 判据为正的区间并降低准轴对称（QA）误差。有效波纹度只在后处理中计算。')
-        +para('原优化根据 41 面网格选点。当时检出的 10 个失稳面均在 α = 0、ζ₀ = 0 处取到最大本征值。优化时在这组参数下，选取 ρ = 0.500、0.550、0.625、0.675 和 0.725 计算梯度。每次试步在 0.475 至 0.775 的 13 个磁面检查，沿磁力线从 −12π 到 12π 取 4 800 点。')
+        +(study.sampling(site_api,fixed) if second else para('原优化根据 41 面网格选点。当时检出的 10 个失稳面均在 α = 0、ζ₀ = 0 处取到最大本征值。优化时在这组参数下，选取 ρ = 0.500、0.550、0.625、0.675 和 0.725 计算梯度。每次试步在 0.475 至 0.775 的 13 个磁面检查，沿磁力线从 −12π 到 12π 取 4 800 点。'))
         +h('residual','自由边界与自举电流残差')
         +para('验收时按'+link(P,'四项平衡残差','#residual')+'的定义计算。体力取 55 阶求积结果，三项边界残差取每场周期 192 × 192 网格的面积均值、均方根和采样峰值。')
         +compare('residual')
@@ -691,7 +719,7 @@ def optimization():
         +compare('iota')
         +para('中间区域取 0.2 ≤ ρ ≤ 0.9。表中给出全径向范围内的交点 ρ，破折号表示未检测到交点。旋转变换图保留 ι 的符号。有理面的位置不足以确定磁岛宽度。')
         +para('优化后，4/10、4/9、4/8、4/7 在中间区域均无交点。其他有理面仍可能穿过该区域，其中'+crossing_text+'。')
-        +para('在'+link(ISLANDS[here]+'/topology',label+'的磁岛分析','#islands')+'中查看 SIESTA 终态的周期轨道及其步长和插值复核。')
+        +(para('对应的边界与线圈电流见'+link(ISLANDS2[here],label+'的磁岛分析输入')+'。') if second else para('在'+link(ISLANDS[here]+'/topology',label+'的磁岛分析','#islands')+'中查看 SIESTA 终态的周期轨道及其步长和插值复核。'))
         +h('transport','准轴对称性与新经典输运')
         +transport_plots()
         +para(f'LCFS 上的 QA 误差由 {qa0:.5f} 变为 {qa1:.5f}，相对{change} {abs(delta):.2f}%。这个变化仅描述最外磁面。')
@@ -701,17 +729,22 @@ def optimization():
         +compare('stability')
         +bal.common_note(site_api,checks)
         +para('上表在各平衡的全部有效面中取最大值。参考平衡的正值采样范围为 ρ = ' +
-              bal.spans(scan[-1]['rho_unstable']) + '。' +
+              bal.spans(ref_scan[-1]['rho_unstable']) + '。' +
               (label+'在有效采样面上均未检出正值。' if not data['scan']['unstable']
                else label+'的正值采样范围为 ρ = '+bal.spans(data['scan']['rho_unstable'])+'。'))
         +gallery(('ballooning','局部理想气球模最大本征值'),('mercier','Mercier 判据'))
         +para('气球模图在零线上下分别使用线性刻度，圆点为采样位置。Mercier 图使用对称对数刻度。')
-        +('' if fixed else para('本图的参考平衡和方法二终态分别对应'+link(TRANSITION,'分析一','#sign')+
+        +('' if fixed else para('本图的参考平衡和方法二终态分别对应'+link(pathway,'分析一','#sign')+
                               '的 ξ = 0 和 ξ = 1。各平衡与其对应端点在 110 个径向位置的本征值和 Mercier 筛选结果均一致。各图纵轴范围随所画曲线调整。'))
         +h('geometry','二维截面 · 磁面与 Boozer 场强')
         +gallery(('section','参考平衡与'+label+'的磁面截面'),('boozer',label+'的 LCFS 场强 |B|'))
+        +(study.section_change(site_api,checks) if second else '')
         +para('LCFS 场强图取一个场周期，红色表示强场，蓝色表示弱场。强场侧位于 θ<sub>B</sub> = π 附近，局部极大值可分布于其两侧。')
-        +bal.focus_table(site_api,[ref_spectra[-1],data['spectrum']],['参考平衡',label],section='window')
+        +(study.refinements(site_api,data,label) if second else original_refinements(data,label,fixed)))
+
+def original_refinements(data,label,fixed):
+    detail=data['checks']['line_refinement']
+    return (bal.focus_table(site_api,[ref_spectra[-1],data['spectrum']],['参考平衡',label],section='window')
         +(bal.window_table(site_api,data['spectrum'],label) if fixed else '')
         +bal.data_link(site_api)
         +h('along','沿场加密与离散误差')
@@ -843,6 +876,13 @@ render('Case2','Case2',case2)
 prefix='../../'
 render(D2,TITLES[D2],desc2,link(P,'查看计算精度')+'　'+link(I2,'下一节 · 参考平衡 SIESTA →'))
 render_siesta(sys.modules[__name__],siesta2)
+for path,section in ISLANDS2.items():
+    prefix='../../'
+    render(path,TITLES[path],optimization,link(section,'下一节 · '+TITLES[section]+' →'))
+    nxt=O22 if path==O21 else TRANSITION2
+    render(section,TITLES[section],lambda:study.island_input(site_api,path),link(nxt,'下一节 · '+TITLES[nxt]+' →'))
+render(TRANSITION2,TITLES[TRANSITION2],lambda:study.transition(site_api),link(BOOTSTRAP2,'下一节 · '+TITLES[BOOTSTRAP2]+' →'))
+render(BOOTSTRAP2,TITLES[BOOTSTRAP2],lambda:study.bootstrap(site_api),link('Case2','返回 Case2'))
 for j in range(3,7):render(f'Case{j}',f'Case{j}',empty,reserve=True)
 put('Source-Code/search-index.js','window.CFQS_INDEX = '+json.dumps(INDEX,ensure_ascii=False,indent=1)+';')
 render('Source-Code','全站搜索',find)
@@ -850,6 +890,7 @@ def url(key):return BASE+quote(key)+'/'
 
 def siesta_links(series):
     return '、'.join(f'[{beta}]({url(series.root+"/"+key)})' for key,beta in series.points.items())
+study_rows='\n'.join(f'| [Case2 · {TITLES[k]}]({url(k)}) | {v} |' for k,v in (OPTIMIZATIONS2 | ANALYSES2).items())
 put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 
 [进入 CFQS 研究网站]({BASE})
@@ -871,6 +912,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [Case1 · {TITLES[CURRENT_ISLANDS]}]({url(CURRENT_ISLANDS)}) | {ANALYSES[CURRENT_ISLANDS]} |
 | [Case2 · 参考平衡 DESC]({url(D2)}) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
 | [Case2 · 参考平衡 SIESTA]({url(I2)}) | {siesta_links(siesta2)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
+{study_rows}
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
@@ -878,7 +920,9 @@ Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐
 
 两组优化结果的磁岛分析各自使用对应的平衡与线圈电流。分析二在固定压强的温密扫描中按净环向电流幅值排列，六个工作点独立计算，参考点沿用 [Case1 的 1.4% 结果]({url(I+'/b14')})。终态周期轨道反映给定数值磁场的结构，解读时需同时查看力平衡残差和磁力线积分复核。
 
-Case2 的归一化温度和密度均为 1 − 0.99ρ⁴。{axis_summary(case2_reference[1])}气球模仅在参考平衡求解后评估。七个平衡采用与 Case1 相同的 [110 面统一网格]({url(P)}#ballooning)，另在 [外侧磁面]({url(D2)}#outer) 复核峰值与位置。{bal.case2_sign(case2_spectra)}
+Case2 参考平衡的归一化温度和密度均为 1 − 0.99ρ⁴。{axis_summary(case2_reference[1])}参考平衡不以气球模为优化目标。七个平衡采用与 Case1 相同的 [110 面统一网格]({url(P)}#ballooning)，另在 [外侧磁面]({url(D2)}#outer) 复核峰值与位置。{bal.case2_sign(case2_spectra)}
+
+Case2 的两种优化终态在两组网格上都未检出局部理想气球模失稳。[剖面过渡]({url(TRANSITION2)}#resolution) 在 ξ = 0.9 时出现宽度很小的外侧失稳区，只有补充径向采样才检出正本征值。[等压扫描]({url(BOOTSTRAP2)}#sign) 的五档电流均保留局部失稳。两项分析均以 1.4% 参考平衡为起点。
 
 Case2 七个工作点沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 七组计算均在达到力平衡容差前用完了迭代步数，终态截面用于分析当前磁场。
 
