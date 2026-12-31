@@ -1,0 +1,36 @@
+{
+  "method": "Symmetry-line scan at phi=0 for a single field period, half-return Z=0, followed by full-return closure below 1e-8 m. Finite-difference derivative step 4e-6. Candidate roots do not by themselves identify a magnetic axis.",
+  "seed_u_rad": [
+    0.0,
+    3.141592653589793
+  ],
+  "seed_rho_start": 0.005208433333333333,
+  "seed_rho_stop_exclusive": 0.23,
+  "seed_rho_step": 0.00025,
+  "results_by_steps": {
+    "512": [
+      {
+        "seed_rho": 0.09742338518104912,
+        "u_rad": 0.0,
+        "closure_m": 2.2029703570768646e-11,
+        "max_separation_from_fit_m": 0.003012766817881929,
+        "max_separation_from_DESC_m": 0.007774319699986432,
+        "min_rho_64cuts": 0.011907422121218807,
+        "residue": -1.185113592793329,
+        "det": 0.9994683620801241
+      }
+    ],
+    "1024": [
+      {
+        "seed_rho": 0.09742338095844191,
+        "u_rad": 0.0,
+        "closure_m": 2.2418889091209466e-12,
+        "max_separation_from_fit_m": 0.0030127661757245214,
+        "max_separation_from_DESC_m": 0.0077743193672143995,
+        "min_rho_64cuts": 0.011907399248790269,
+        "residue": -1.185157722128186,
+        "det": 0.9991622565154028
+      }
+    ]
+  }
+}

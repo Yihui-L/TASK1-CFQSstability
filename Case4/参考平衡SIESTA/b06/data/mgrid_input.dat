@@ -1,0 +1,13 @@
+&MGRID_NLI
+ TASK = 'MGRID'
+ MGRID_EXT = 'cfqs'
+ MGRID_MODE = 'R'
+ LSTELL_SYM = T
+ RMIN = 0.40
+ RMAX = 1.64
+ ZMIN = -0.67
+ ZMAX = 0.67
+ IR = 240
+ JZ = 252
+ KP = 80
+/

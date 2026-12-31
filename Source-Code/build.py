@@ -23,6 +23,7 @@ D2='Case2/参考平衡DESC'
 D4='Case4/参考平衡DESC'
 I='Case1/参考平衡SIESTA'
 I2='Case2/参考平衡SIESTA'
+I4='Case4/参考平衡SIESTA'
 O1='Case1/优化方法一：单纯形变'
 O2='Case1/优化方法二：剖面调整'
 METHODS={
@@ -57,8 +58,8 @@ ANALYSES2={
     BOOTSTRAP2:'固定参考压强，改变温度和密度的比例，比较自举电流、磁剪切和气球模。',
 }
 NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS,*ANALYSES],'Case2':[D2,I2,*OPTIMIZATIONS2,*ANALYSES2],
-     'Case3':[],'Case4':[D4],'Case5':[],'Case6':[]}
-TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',D4:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA'}
+     'Case3':[],'Case4':[D4,I4],'Case5':[],'Case6':[]}
+TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',D4:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA',I4:'参考平衡 SIESTA'}
 TITLES.update({path:path.split('/')[-1] for path in OPTIMIZATIONS})
 TITLES.update({path:path.rsplit('/',1)[-1] for path in ANALYSES})
 TITLES.update({path:path.split('/')[-1] for path in (*OPTIMIZATIONS2,*ANALYSES2)})
@@ -156,8 +157,10 @@ case2_reference,case2_spectra=checked_reference(D2)
 case4_reference,case4_spectra=checked_reference(D4)
 siesta1=ReferenceScan(ROOT,I,D,(a,b,scan),bms,ISLANDS)
 siesta2=ReferenceScan(ROOT,I2,D2,case2_reference,bms,ISLANDS2)
+siesta4=ReferenceScan(ROOT,I4,D4,case4_reference,bms)
+assert list(siesta4.points)==[f'b{i:02d}' for i in range(2,15,2)]
 ISLAND_ROOTS=(*ISLANDS.values(),*ISLANDS2.values())
-SIESTA_ROOTS=(I,I2,*ISLAND_ROOTS,CURRENT_ISLANDS)
+SIESTA_ROOTS=(I,I2,I4,*ISLAND_ROOTS,CURRENT_ISLANDS)
 
 def method_data(path):
     data=read(path+'/result.json')
@@ -284,7 +287,8 @@ def home():
         (I2,'查看 '+siesta2.label+' 的自由边界计算、力残差、压强与电流剖面、终态庞加莱截面和周期轨道。')])
       +sub('1.4% 比压下的两种优化')+directory(OPTIMIZATIONS2.items())
       +sub('1.4% 比压下的剖面与电流扫描')+directory(ANALYSES2.items())
-      +'<h2 class="rule">Case4</h2>'+directory([(D4,'采用边缘梯度为零的温密剖面。比较七个比压点的自举电流、旋转变换、自由边界残差与局部稳定性。')])
+      +'<h2 class="rule">Case4</h2>'+directory([(D4,'采用边缘梯度为零的温密剖面。比较七个比压点的自举电流、旋转变换、自由边界残差与局部稳定性。'),
+        (I4,'查看七点的 SIESTA 自由边界计算、剖面变化、终态庞加莱图及周期轨道的步长与插值复核。')])
       +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
       +figure('section-b14','磁面截面 · ⟨β⟩ = 1.4%','Case1 两个环向位置的有限比压与真空磁面',D,True)
       +f'<p id="spotlight-values" class="selected-values" aria-live="polite">{line(6)}</p></aside></div>')
@@ -646,7 +650,7 @@ def case4():
                   '这两个工作点的磁场和电流分布均有变化，无法单独确定固定磁场位型的临界比压。')
     return (para('Case4 取 k = 1、q = 2、η = 0.01。温度和密度的归一化剖面为 '+CASE4_SHAPE+'，总压强满足 p(ρ)/p(0) = F(ρ)²。')
        +io_index(('输入',[('input','剖面形状与边缘条件')]),
-                 ('参考平衡',[('desc','DESC 自由边界平衡')]),
+                 ('参考平衡',[('desc','DESC 自由边界平衡'),('siesta','SIESTA 与磁场拓扑')]),
                  ('后处理',[('ballooning','局部理想气球模')]))
        +h('input','温密剖面与边缘条件')
        +para('与 '+link('Case1','Case1')+' 相比，'+link(S,'剖面指数 q','#cases')+' 从 1 变为 2。两组的温度和密度在 LCFS 均保留各自轴值的 1%，压强保留轴值的 0.01%。'
@@ -655,6 +659,10 @@ def case4():
        +para(f'名义体平均比压从 {bms[0]} 到 {bms[-1]}。'+axis_summary(bb)+'选择比压可直接查看磁面截面。')
        +'<nav class="list-of-links" aria-label="截面位置">'+''.join(link(D4,bm,f'#b{2*i+2:02d}') for i,bm in enumerate(bms))+'</nav>'
        +directory([(D4,'查看自由边界与 QA–Redl 自洽残差、线圈与面电流、温密与碰撞率、有理面位置、九项径向剖面及磁面截面。')])
+       +h('siesta','参考平衡 SIESTA')
+       +directory([(I4,'从各点的 DESC 平衡和线圈电流出发，比较力残差、剖面与终态磁场。查看步长加密与两种径向插值下的周期点。')])
+       +para('七个工作点均在达到力平衡容差前用完迭代步数。'+link(I4,'终态周期点','#periods')+' 反映各自的末步磁场。'
+             '本次 WOUT 接口没有把 DESC 面电流势作为独立电流源传入。')
        +h('ballooning','局部理想气球模')
        +onset_note
        +bal.case4_overview(site_api,case4_spectra))
@@ -1000,7 +1008,8 @@ render(TRANSITION2,TITLES[TRANSITION2],lambda:study.transition(site_api),link(BO
 render(BOOTSTRAP2,TITLES[BOOTSTRAP2],lambda:study.bootstrap(site_api),link('Case2','返回 Case2'))
 render('Case4','Case4',case4)
 prefix='../../'
-render(D4,TITLES[D4],desc4,link(P,'查看计算精度')+'　'+link('Case4','返回 Case4'))
+render(D4,TITLES[D4],desc4,link(P,'查看计算精度')+'　'+link(I4,'下一节 · 参考平衡 SIESTA →'))
+render_siesta(sys.modules[__name__],siesta4)
 for j in (3,5,6):render(f'Case{j}',f'Case{j}',empty,reserve=True)
 put('Source-Code/search-index.js','window.CFQS_INDEX = '+json.dumps(INDEX,ensure_ascii=False,indent=1)+';')
 render('Source-Code','全站搜索',find)
@@ -1032,6 +1041,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [Case2 · 参考平衡 SIESTA]({url(I2)}) | {siesta_links(siesta2)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 {study_rows}
 | [Case4 · 参考平衡 DESC]({url(D4)}) | k = 1、q = 2、η = 0.01，七个比压点的平衡参数、磁面、径向剖面与局部稳定性 |
+| [Case4 · 参考平衡 SIESTA]({url(I4)}) | {siesta_links(siesta4)} 自由边界计算、力残差、剖面变化、终态磁场拓扑及数值验证 |
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
@@ -1046,6 +1056,8 @@ Case2 的两种优化终态在两组网格上都未检出局部理想气球模�
 Case2 七个参考平衡和两种优化终态沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 九组计算均在达到力平衡容差前用完了迭代步数。两栏磁岛分析对照 1.4% 参考平衡和两个优化终态，并分别核验初始化、电阻段和纯理想段的 1/2 周期点。
 
 Case4 的温度和密度采用 {CASE4_SHAPE}，压强的归一化剖面为 F(ρ)²。{axis_summary(case4_reference[1])}七个参考平衡采用 [110 面统一网格]({url(P)}#ballooning) 和 [外侧 41 面网格]({url(D4)}#outer)，去重后共 140 面。{bal.case4_sign(bms,case4_spectra)}
+
+Case4 七个工作点沿用 Case2 的 SIESTA-lyh 源码基线与真空室。0.6% 单独将外扩网格斜率权重从 0.25 调至 0.17，避免贴壁网格折叠。WOUT 提供体电流谱，DESC 的面电流势未作为独立源传入。各点均达到迭代步数上限，未满足力平衡容差。查看[力残差与剖面变化]({url(I4)}#comparison)、[追踪完整性]({url(I4)}#retention)和[中径周期点]({url(I4)}#periods)。
 
 [数据准备](数据准备/)、[Case1](Case1/)、[Case2](Case2/)、[Case3](Case3/)、[Case4](Case4/)、[Case5](Case5/) 和 [Case6](Case6/) 对应网站的七个一级目录。Case3、Case5 和 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 

@@ -1,0 +1,97 @@
+{
+  "2/3": {
+    "case": "b14",
+    "ratio": "2/3",
+    "return_field_periods": 3,
+    "turns": 1,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "O",
+        "phi_deg": 0.0,
+        "u_deg": 0.0,
+        "rho": 0.97045374545321,
+        "R": 0.34795995366937404,
+        "dop_gap_m": 3.1914007912965253e-09,
+        "dop_turns": 1.0000000010205659,
+        "native": {
+          "rho": 0.9704537475534594,
+          "delta_rho": 2.1002494188238074e-09,
+          "R": 0.34796472838471937,
+          "closure_m": 1.5401153439520395e-13,
+          "det": 1.0000016154414324
+        },
+        "alternate": {
+          "rho": 0.9705127230534579,
+          "delta_rho": 5.8977600247978046e-05,
+          "R": 0.3444234915323525,
+          "closure_m": 4.3915448336533126e-14,
+          "det": 0.9999992218642964
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 180.0,
+        "rho": 0.9026046589307787,
+        "R": 0.3479801027982672,
+        "dop_gap_m": 2.208107483821578e-09,
+        "dop_turns": 1.00000000125278,
+        "native": {
+          "rho": 0.9026046602341956,
+          "delta_rho": 1.3034169299430687e-09,
+          "R": 0.3479555035832411,
+          "closure_m": 1.9615696260488342e-13,
+          "det": 1.000019113982865
+        },
+        "alternate": {
+          "rho": 0.9026413681729133,
+          "delta_rho": 3.6709242134613795e-05,
+          "R": 0.3444193196993346,
+          "closure_m": 6.073683022803434e-14,
+          "det": 1.0000000918698018
+        }
+      }
+    ]
+  },
+  "4/5": {
+    "case": "b14",
+    "ratio": "4/5",
+    "return_field_periods": 5,
+    "turns": 2,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "X",
+        "phi_deg": 0.0,
+        "u_deg": 180.0,
+        "rho": 0.5174551917687018,
+        "R": -0.23499160406845232,
+        "dop_gap_m": 1.6132293813076683e-08,
+        "dop_turns": 2.000000006580219,
+        "native": {
+          "rho": 0.5174551972176317,
+          "delta_rho": 5.448929862872376e-09,
+          "R": -0.2349797831526783,
+          "closure_m": 6.432162652733121e-14,
+          "det": 1.000001282053852
+        },
+        "alternate": {
+          "rho": 0.517507739975265,
+          "delta_rho": 5.254820656319659e-05,
+          "R": -0.23747322277412097,
+          "closure_m": 3.67790389370978e-14,
+          "det": 1.0000606933870866
+        }
+      }
+    ]
+  }
+}

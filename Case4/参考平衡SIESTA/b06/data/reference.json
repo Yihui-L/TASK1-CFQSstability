@@ -1,0 +1,160 @@
+{
+  "nominal_beta_percent": 0.6,
+  "selected": "blockK",
+  "sha256": "96bf9698dc6b99a12f1bc0feee08e6dbfe1d5c9882d34b6028f52ca1e7be989a",
+  "DESC": "0.17.4",
+  "SIESTA_lyh": "3daf2e5",
+  "SIESTA_exe_sha256": "7cfaa9671a4a7204d6740006149285eb1aa9aac5573079408d39371791dc6296",
+  "groups": [
+    "MC1",
+    "MC2",
+    "MC3",
+    "MC4",
+    "TFC10",
+    "TFC32",
+    "TFC70",
+    "IVPFC1",
+    "IVPFC2",
+    "OVPFC3"
+  ],
+  "extcur": [
+    0.8099955516718981,
+    1.1338977116310565,
+    1.011644956080359,
+    1.0857481591594793,
+    -0.06661959608658455,
+    -0.07055934533437952,
+    -0.3389744936055994,
+    0.03936148989655427,
+    0.057262108936789846,
+    -0.19346348104400574
+  ],
+  "currents_A": [
+    -253528.6076733041,
+    -354909.98374052066,
+    -316644.8712531524,
+    -339839.17381691706,
+    2085.1933575100966,
+    2208.507508966079,
+    10609.901649855261,
+    -7872.297979310853,
+    -11452.42178735797,
+    38692.69620880115
+  ],
+  "mpi_ranks": 6,
+  "grid_extension_weight": 0.17,
+  "profile_shape": {
+    "k": 1,
+    "q": 2,
+    "eta": 0.01
+  },
+  "pressure_check": "DESC pointwise 2 e n T",
+  "resist_substeps": 10,
+  "toroidal_flux_Wb": 0.1454132144480265,
+  "wout_surfs": 193,
+  "mgrid_shape": [
+    240,
+    252,
+    80
+  ],
+  "pc_helmholtz_ampere_error": 1.3816e-10,
+  "coil_sha256": "7a4cc43d4518fec450bc035aeea390f43c90cd6cd5ab5429ca394a57cbb83fd5",
+  "wout_sha256": "ba44747a87814a435a325cb8feb4bb6a28df7ae482da86959b7b8420389ad85b",
+  "wall_sha256": "7dd106692dfa2fc0007abf38452898fdef66f6122fe711170b9bd4e348e2d311",
+  "patch_sha256": "ccb8c406c102feea3d0d12efdb91bce739eb954d7206db01bb348a2c91ab3f6e",
+  "final_checkpoint_sha256": "87e4b895e87b605750e78c562432827157ade21671ec7842b95b054616b86d7a",
+  "screened_ratios": [
+    "1/3",
+    "2/5",
+    "3/7",
+    "4/9",
+    "1/2",
+    "8/15",
+    "6/11",
+    "4/7",
+    "3/5",
+    "2/3",
+    "3/4",
+    "4/5",
+    "6/7",
+    "8/9"
+  ],
+  "raw_wout_sha256": "497fcb7bae6590d773daab3aaf2f1cb4b1e4d91dd84d410e856359f39ecaae85",
+  "selected_sha256": "90062fac05326f62f9d223482ea036da9b8883bec25ba74f67b4de19b5268cd0",
+  "case": "b06",
+  "case_series": "Case4",
+  "fit_window": [
+    1.5,
+    4
+  ],
+  "baseline": "3daf2e5e665094ed8a5048dc4e656d915322386b",
+  "source_tree": "89882d84a5eff56a6bb6479db85e3ecfd6e07989",
+  "axis_crosscheck": {
+    "method": "Symmetric one-period elliptic fixed point near fitted axis, positions on 65 cuts including endpoints.",
+    "values": [
+      {
+        "steps": 512,
+        "seed_rho": 0.05293529883699599,
+        "u_rad": 0.0,
+        "closure_m": 6.216442190092013e-14,
+        "max_separation_from_fit_m": 0.0005187783023905546,
+        "max_separation_from_DESC_m": 0.009096737091443208,
+        "min_rho_64cuts": 0.025129077656997113,
+        "residue": 0.3651943905354631,
+        "det": 0.9999999793304506
+      },
+      {
+        "steps": 1024,
+        "seed_rho": 0.05293529948103737,
+        "u_rad": 0.0,
+        "closure_m": 1.3270245800159548e-14,
+        "max_separation_from_fit_m": 0.0005187783600857365,
+        "max_separation_from_DESC_m": 0.009096737395620558,
+        "min_rho_64cuts": 0.02512907849604196,
+        "residue": 0.365285817133323,
+        "det": 1.0000068592422104
+      }
+    ]
+  },
+  "wout_axis_check": {
+    "grid49": {
+      "raw_max_difference": 3.654367901617661e-07,
+      "max_unscaled_difference": 3.312834451207891e-10,
+      "axis_fit": [
+        -35786.80366362789,
+        14570.327876649042,
+        14570.327876636075
+      ],
+      "raw_test": true
+    },
+    "grid113": {
+      "raw_max_difference": 3.103104972979054e-07,
+      "max_unscaled_difference": 1.137051691724777e-11,
+      "axis_fit": [
+        -35786.80377158786,
+        14570.327876661844,
+        14570.327876636058
+      ],
+      "raw_test": true
+    },
+    "fit_columns": [
+      "U",
+      "V",
+      "minus_dI_drho_over_4pi_rho"
+    ],
+    "fit_range": [
+      0.00015,
+      0.01
+    ],
+    "fit_degree": 4,
+    "delta_u": 0.00010795996786328033,
+    "delta_v": 1.2802047422155738e-08,
+    "delta_v_identity": 1.2983946362510324e-08,
+    "pressure_error_Pa": 2.7284841053187847e-12
+  },
+  "checkpoint_sha256": {
+    "initial": "eb598bed7819ae6d4c09a132a8173389a7f20678f60917bb6cf7447568ab1f74",
+    "resist": "d1bc749a143eb51daef11797eb19e53420ad7a11b528bbb6efbf1041cac1d4f9",
+    "ideal": "87e4b895e87b605750e78c562432827157ade21671ec7842b95b054616b86d7a"
+  }
+}

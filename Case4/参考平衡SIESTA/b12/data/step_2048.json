@@ -1,0 +1,177 @@
+{
+  "all": {
+    "common_crossings_m": {
+      "n": 11373,
+      "median": 2.803876455266249e-06,
+      "p95": 0.42853001489116743,
+      "p99": 0.6670511275162205,
+      "maximum": 1.002764981219568
+    },
+    "status_disagreements": 7,
+    "complete_both": 0,
+    "complete_crossings_m": {
+      "n": 0
+    },
+    "radial_quantile_difference": {
+      "n": 0
+    }
+  },
+  "core": {
+    "common_crossings_m": {
+      "n": 1955,
+      "median": 0.0001347215344700493,
+      "p95": 0.46116078717713704,
+      "p99": 0.669623292266381,
+      "maximum": 0.8628349613839273
+    },
+    "status_disagreements": 3,
+    "complete_both": 0,
+    "complete_crossings_m": {
+      "n": 0
+    },
+    "radial_quantile_difference": {
+      "n": 0
+    }
+  },
+  "middle": {
+    "common_crossings_m": {
+      "n": 8507,
+      "median": 2.006868736235678e-06,
+      "p95": 0.42828333062773516,
+      "p99": 0.667580806617901,
+      "maximum": 1.002764981219568
+    },
+    "status_disagreements": 4,
+    "complete_both": 0,
+    "complete_crossings_m": {
+      "n": 0
+    },
+    "radial_quantile_difference": {
+      "n": 0
+    }
+  },
+  "edge": {
+    "common_crossings_m": {
+      "n": 553,
+      "median": 9.976842553832355e-09,
+      "p95": 0.0035570112962384844,
+      "p99": 0.32136131396382267,
+      "maximum": 0.7427792721784686
+    },
+    "status_disagreements": 0,
+    "complete_both": 0,
+    "complete_crossings_m": {
+      "n": 0
+    },
+    "radial_quantile_difference": {
+      "n": 0
+    }
+  },
+  "outside": {
+    "common_crossings_m": {
+      "n": 358,
+      "median": 2.8565919031028525e-06,
+      "p95": 0.47350448414586394,
+      "p99": 0.6654183224395009,
+      "maximum": 0.8359404431561122
+    },
+    "status_disagreements": 0,
+    "complete_both": 0,
+    "complete_crossings_m": {
+      "n": 0
+    },
+    "radial_quantile_difference": {
+      "n": 0
+    }
+  },
+  "steps_per_period": [
+    1024,
+    2048
+  ],
+  "n_field_periods": 512,
+  "section_phi_deg": 0,
+  "changes": [
+    {
+      "seed_index": 4,
+      "rho": 0.07314814814814816,
+      "u_rad": 0.0,
+      "code1024": 1,
+      "code2048": 2
+    },
+    {
+      "seed_index": 8,
+      "rho": 0.12129629629629629,
+      "u_rad": 0.0,
+      "code1024": 2,
+      "code2048": 1
+    },
+    {
+      "seed_index": 23,
+      "rho": 0.30185185185185187,
+      "u_rad": 0.0,
+      "code1024": 1,
+      "code2048": 2
+    },
+    {
+      "seed_index": 57,
+      "rho": 0.7111111111111111,
+      "u_rad": 0.0,
+      "code1024": 2,
+      "code2048": 1
+    },
+    {
+      "seed_index": 85,
+      "rho": 0.08,
+      "u_rad": 3.141592653589793,
+      "code1024": 1,
+      "code2048": 2
+    },
+    {
+      "seed_index": 266,
+      "rho": 0.5746428571428571,
+      "u_rad": 0.4487989505128276,
+      "code1024": 2,
+      "code2048": 1
+    },
+    {
+      "seed_index": 277,
+      "rho": 0.8457142857142856,
+      "u_rad": 0.4487989505128276,
+      "code1024": 0,
+      "code2048": 2
+    }
+  ],
+  "complete_count_2048": 0,
+  "status_codes": {
+    "0": 0,
+    "1": 10,
+    "2": 299
+  },
+  "groups": {
+    "all": [
+      0.025,
+      1.6904166666666667,
+      309
+    ],
+    "core": [
+      0.025,
+      0.19999999999999998,
+      27
+    ],
+    "middle": [
+      0.205,
+      0.8966615384615385,
+      190
+    ],
+    "edge": [
+      0.9037037037037037,
+      1.0,
+      44
+    ],
+    "outside": [
+      1.00125,
+      1.6904166666666667,
+      48
+    ]
+  }
+}

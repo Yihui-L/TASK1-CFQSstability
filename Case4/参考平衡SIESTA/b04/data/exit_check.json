@@ -1,0 +1,34 @@
+{
+  "max_field_periods_per_direction": 32,
+  "status_label": {
+    "0": "reached period cap",
+    "1": "inner half-grid limit",
+    "2": "outer half-grid limit"
+  },
+  "inner_exits": [
+    0,
+    0
+  ],
+  "outer_exits": [
+    7874,
+    7874
+  ],
+  "steps_per_field_period": 128,
+  "outer_half_rho": 1.6927083333333333,
+  "n_seeds": 11200,
+  "n_sample": 1152,
+  "refined_steps": 256,
+  "reference_inside": 2400,
+  "both_no_exit_inside": 2202,
+  "both_no_exit": 3074,
+  "forward_exit": 7874,
+  "reverse_exit": 7874,
+  "check_disagreements_both_directions": 0,
+  "absolute_check_error_field_periods": {
+    "n": 2304,
+    "median": 0.0,
+    "p95": 0.00390625,
+    "p99": 0.00390625,
+    "maximum": 2.28125
+  }
+}

@@ -26,6 +26,7 @@
 | [Case2 · 分析一：优化路径过渡](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%88%86%E6%9E%90%E4%B8%80%EF%BC%9A%E4%BC%98%E5%8C%96%E8%B7%AF%E5%BE%84%E8%BF%87%E6%B8%A1/) | 连接参考平衡与方法二终态，逐点求解自洽电流和自由边界，跟踪失稳区的变化。 |
 | [Case2 · 分析二：自举电流分析](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%88%86%E6%9E%90%E4%BA%8C%EF%BC%9A%E8%87%AA%E4%B8%BE%E7%94%B5%E6%B5%81%E5%88%86%E6%9E%90/) | 固定参考压强，改变温度和密度的比例，比较自举电流、磁剪切和气球模。 |
 | [Case4 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | k = 1、q = 2、η = 0.01，七个比压点的平衡参数、磁面、径向剖面与局部稳定性 |
+| [Case4 · 参考平衡 SIESTA](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/) | [0.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b02/)、[0.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b04/)、[0.6%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b06/)、[0.8%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b08/)、[1.0%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b10/)、[1.2%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b12/)、[1.4%](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/b14/) 自由边界计算、力残差、剖面变化、终态磁场拓扑及数值验证 |
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
@@ -40,6 +41,8 @@ Case2 的两种优化终态在两组网格上都未检出局部理想气球模�
 Case2 七个参考平衡和两种优化终态沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 九组计算均在达到力平衡容差前用完了迭代步数。两栏磁岛分析对照 1.4% 参考平衡和两个优化终态，并分别核验初始化、电阻段和纯理想段的 1/2 周期点。
 
 Case4 的温度和密度采用 F(ρ) = 0.01 + 0.99(1 − ρ²)²，压强的归一化剖面为 F(ρ)²。按名义比压从低到高排列，芯部密度由 1.435 × 10¹⁹ m⁻³ 逐点升至 4.859 × 10¹⁹ m⁻³。芯部温度由 0.742 keV 逐点升至 1.511 keV。七个参考平衡采用 [110 面统一网格](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/DESC%E6%95%B0%E5%80%BC%E7%B2%BE%E5%BA%A6/#ballooning) 和 [外侧 41 面网格](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/#outer)，去重后共 140 面。合并两组径向网格后，0.6%、0.8%、1.0%、1.2%、1.4% 的工作点检出局部理想气球模失稳。0.2%、0.4% 的工作点在有效采样面上未检出正本征值。
+
+Case4 七个工作点沿用 Case2 的 SIESTA-lyh 源码基线与真空室。0.6% 单独将外扩网格斜率权重从 0.25 调至 0.17，避免贴壁网格折叠。WOUT 提供体电流谱，DESC 的面电流势未作为独立源传入。各点均达到迭代步数上限，未满足力平衡容差。查看[力残差与剖面变化](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/#comparison)、[追踪完整性](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/#retention)和[中径周期点](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1SIESTA/#periods)。
 
 [数据准备](数据准备/)、[Case1](Case1/)、[Case2](Case2/)、[Case3](Case3/)、[Case4](Case4/)、[Case5](Case5/) 和 [Case6](Case6/) 对应网站的七个一级目录。Case3、Case5 和 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 

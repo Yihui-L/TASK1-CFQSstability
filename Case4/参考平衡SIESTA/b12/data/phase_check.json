@@ -1,0 +1,8 @@
+{
+  "sha256": "35450db5d2267c955aa007079240b330001064ffff846855ef404a8a3e2467ac",
+  "case": "b12",
+  "sampling": "phi=0, 0.2<=rho0<=0.9. No seed completes all three runs. Ordered and nearest distances undefined.",
+  "seeds": 0,
+  "periods": 512,
+  "rows": []
+}

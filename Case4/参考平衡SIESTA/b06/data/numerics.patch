@@ -1,0 +1,22 @@
+--- a/Sources/grid_extension.f90
++++ b/Sources/grid_extension.f90
+@@ -373,7 +373,7 @@
+ !  First derivatives on s=1 surface
+       ALLOCATE(r1s_vmec(ntheta,nzeta),z1s_vmec(ntheta,nzeta))
+ 
+-      fac =.5  !COULD SCAN THIS TO MAKE MAX(sqrt(g) < 0) IF NECESSARY
++      fac =.17  !COULD SCAN THIS TO MAKE MAX(sqrt(g) < 0) IF NECESSARY
+ !!    fac =.17  !COULD SCAN THIS TO MAKE MAX(sqrt(g) < 0) IF NECESSARY
+       r1s_vmec=(r1_vmec - r1_i(:,:,ns-1))*ohs*fac
+       z1s_vmec=(z1_vmec - z1_i(:,:,ns-1))*ohs*fac
+--- a/Sources/pchelms.f90
++++ b/Sources/pchelms.f90
+@@ -1564,7 +1564,7 @@
+       INTEGER, PARAMETER                   :: dblePrec = 3
+       INTEGER, PARAMETER                   :: gmres_iteration_limit = -4
+       REAL (dp), PARAMETER                 :: one = 1
+-      REAL (dp), PARAMETER                 :: ftol = 1.E-20_dp
++      REAL (dp), PARAMETER                 :: ftol = 1.E-22_dp
+ 
+ !  Start of executable code
+       ALLOCATE(b(neqs), x0(neqs))

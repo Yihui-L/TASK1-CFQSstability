@@ -1,0 +1,30 @@
+{
+  "case": "b12",
+  "sha256": "35450db5d2267c955aa007079240b330001064ffff846855ef404a8a3e2467ac",
+  "seeds": "1024 steps/field period; refined native roots for all dual interpolation matches",
+  "rtol": 2.5e-13,
+  "atol": 5e-15,
+  "max_step_period_fraction": 0.001953125,
+  "rows": [
+    {
+      "ratio": "2/3",
+      "phi_deg": 0.0,
+      "u_deg": 0.0,
+      "kind": "X",
+      "rho": 0.8812278480117157,
+      "old_gap_m": 1.1319789714021397e-08,
+      "gap_m": 8.711963345800444e-10,
+      "delta_turns": 3.4469871401654473e-10
+    },
+    {
+      "ratio": "2/3",
+      "phi_deg": 90.0,
+      "u_deg": 180.0,
+      "kind": "X",
+      "rho": 0.8585965886504048,
+      "old_gap_m": 9.647215709594606e-09,
+      "gap_m": 2.2787756700081475e-09,
+      "delta_turns": 1.3206646887198303e-09
+    }
+  ]
+}

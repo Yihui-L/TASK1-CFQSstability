@@ -1,0 +1,504 @@
+{
+  "2/3": {
+    "case": "b10",
+    "ratio": "2/3",
+    "return_field_periods": 3,
+    "turns": 1,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "O",
+        "phi_deg": 0.0,
+        "u_deg": 0.0,
+        "rho": 0.8072640911546013,
+        "R": 0.14021772889261053,
+        "dop_gap_m": 3.469125889255751e-10,
+        "dop_turns": 1.0000000001296518,
+        "native": {
+          "rho": 0.8072640913574672,
+          "delta_rho": 2.0286594626384158e-10,
+          "R": 0.14022289536055843,
+          "closure_m": 1.5217426142399844e-14,
+          "det": 1.000006749017128
+        },
+        "alternate": {
+          "rho": 0.8072763832953257,
+          "delta_rho": 1.2292140724401435e-05,
+          "R": 0.14021313841877614,
+          "closure_m": 9.641541629417933e-14,
+          "det": 1.0000001566689516
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 0.0,
+        "u_deg": 180.0,
+        "rho": 0.7822917224910239,
+        "R": 0.9434965356174547,
+        "dop_gap_m": 1.4888760965493602e-10,
+        "dop_turns": 0.9999999999546632,
+        "native": {
+          "rho": 0.7822917227209917,
+          "delta_rho": 2.299678225625712e-10,
+          "R": 0.943498077026816,
+          "closure_m": 1.080798472430939e-14,
+          "det": 0.9999977047067627
+        },
+        "alternate": {
+          "rho": 0.782314846051193,
+          "delta_rho": 2.312356016909156e-05,
+          "R": 0.9464739505327664,
+          "closure_m": 9.185699922317188e-15,
+          "det": 1.0000019614493632
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 0.0,
+        "rho": 0.7539778321033327,
+        "R": 0.9434961870941612,
+        "dop_gap_m": 2.613532751682305e-10,
+        "dop_turns": 1.0000000003717835,
+        "native": {
+          "rho": 0.7539778322943798,
+          "delta_rho": 1.9104706705519447e-10,
+          "R": 0.9434972550003413,
+          "closure_m": 6.324274592590052e-15,
+          "det": 1.0000004644802316
+        },
+        "alternate": {
+          "rho": 0.7539942769964951,
+          "delta_rho": 1.6444893162437246e-05,
+          "R": 0.946475345389219,
+          "closure_m": 7.835167077686372e-15,
+          "det": 1.0000085683782651
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 180.0,
+        "rho": 0.7874001202292226,
+        "R": 0.14021778539949303,
+        "dop_gap_m": 3.59057813092512e-10,
+        "dop_turns": 1.000000000283636,
+        "native": {
+          "rho": 0.7874001205290875,
+          "delta_rho": 2.998649106800144e-10,
+          "R": 0.14022104583655226,
+          "closure_m": 8.623265251763758e-15,
+          "det": 1.000003139251828
+        },
+        "alternate": {
+          "rho": 0.7874169783186368,
+          "delta_rho": 1.6858089414206745e-05,
+          "R": 0.14021290192392466,
+          "closure_m": 1.646112579563243e-14,
+          "det": 1.0000001739060065
+        }
+      }
+    ]
+  },
+  "3/4": {
+    "case": "b10",
+    "ratio": "3/4",
+    "return_field_periods": 8,
+    "turns": 3,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "X",
+        "phi_deg": 0.0,
+        "u_deg": 0.0,
+        "rho": 0.6746714208184748,
+        "R": -0.7355265492439149,
+        "dop_gap_m": 3.4193342870701055e-09,
+        "dop_turns": 3.0000000014298074,
+        "native": {
+          "rho": 0.6746714213562209,
+          "delta_rho": 5.377461809175088e-10,
+          "R": -0.7354810252947213,
+          "closure_m": 4.711478981843023e-14,
+          "det": 0.9999813364754477
+        },
+        "alternate": {
+          "rho": 0.6747073160319763,
+          "delta_rho": 3.589521350155778e-05,
+          "R": -0.7383075070378224,
+          "closure_m": 4.0385699373320286e-14,
+          "det": 1.000001984806367
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 0.0,
+        "rho": 0.6255162700533454,
+        "R": 0.9178947813973655,
+        "dop_gap_m": 3.334841823814578e-10,
+        "dop_turns": 3.0000000006014753,
+        "native": {
+          "rho": 0.6255162699053151,
+          "delta_rho": -1.4803036574306816e-10,
+          "R": 0.9178793736320241,
+          "closure_m": 3.536789561543225e-14,
+          "det": 0.9999919334403606
+        },
+        "alternate": {
+          "rho": 0.62555554974491,
+          "delta_rho": 3.927969156458655e-05,
+          "R": 0.9154379175079492,
+          "closure_m": 9.90722545420107e-15,
+          "det": 1.0000040488039865
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 180.0,
+        "rho": 0.6958005313404629,
+        "R": 0.9178950876246312,
+        "dop_gap_m": 5.369768737350716e-10,
+        "dop_turns": 3.000000000507876,
+        "native": {
+          "rho": 0.6958005314473618,
+          "delta_rho": 1.0689882312675536e-10,
+          "R": 0.917880894266337,
+          "closure_m": 3.401015833340222e-14,
+          "det": 0.9999978000608287
+        },
+        "alternate": {
+          "rho": 0.6958400512944813,
+          "delta_rho": 3.951995401840769e-05,
+          "R": 0.9154392626611048,
+          "closure_m": 3.6739038798571385e-14,
+          "det": 0.9999905860588277
+        }
+      }
+    ]
+  },
+  "4/5": {
+    "case": "b10",
+    "ratio": "4/5",
+    "return_field_periods": 5,
+    "turns": 2,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "O",
+        "phi_deg": 0.0,
+        "u_deg": 0.0,
+        "rho": 0.5623410880609669,
+        "R": 0.3292988213598187,
+        "dop_gap_m": 1.7208689418894832e-10,
+        "dop_turns": 2.0000000000817963,
+        "native": {
+          "rho": 0.5623410880631987,
+          "delta_rho": 2.2317703241014897e-12,
+          "R": 0.3293212373941252,
+          "closure_m": 4.297501174099607e-14,
+          "det": 1.0000000617644842
+        },
+        "alternate": {
+          "rho": 0.5623844734323923,
+          "delta_rho": 4.338537142534182e-05,
+          "R": 0.3266488860192147,
+          "closure_m": 1.7478793529854736e-14,
+          "det": 1.0000018026267634
+        }
+      },
+      {
+        "kind": "X",
+        "phi_deg": 0.0,
+        "u_deg": 180.0,
+        "rho": 0.48909552946456764,
+        "R": -0.22089334592941035,
+        "dop_gap_m": 1.6933685090745194e-09,
+        "dop_turns": 1.999999999256088,
+        "native": {
+          "rho": 0.4890955289834471,
+          "delta_rho": -4.81120532302981e-10,
+          "R": -0.2208895798672954,
+          "closure_m": 2.946690935455538e-14,
+          "det": 0.9999995138625004
+        },
+        "alternate": {
+          "rho": 0.4891474281820781,
+          "delta_rho": 5.189871751049013e-05,
+          "R": -0.2207797538353461,
+          "closure_m": 2.7887468276097574e-14,
+          "det": 1.0000014853651793
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 0.0,
+        "rho": 0.5623926931503557,
+        "R": 0.3293008685659733,
+        "dop_gap_m": 4.233698686424806e-10,
+        "dop_turns": 2.0000000008762435,
+        "native": {
+          "rho": 0.5623926932659227,
+          "delta_rho": 1.1556700041381873e-10,
+          "R": 0.32932105207014684,
+          "closure_m": 9.675417706001939e-15,
+          "det": 1.0000000252560712
+        },
+        "alternate": {
+          "rho": 0.5624317901205883,
+          "delta_rho": 3.90969702326327e-05,
+          "R": 0.32664865324361037,
+          "closure_m": 1.4556520412409774e-14,
+          "det": 0.9999975842490498
+        }
+      },
+      {
+        "kind": "X",
+        "phi_deg": 90.0,
+        "u_deg": 180.0,
+        "rho": 0.6111995117119866,
+        "R": -0.2208931831897969,
+        "dop_gap_m": 4.2855157956233837e-10,
+        "dop_turns": 1.9999999995059197,
+        "native": {
+          "rho": 0.6111995113345589,
+          "delta_rho": -3.7742775571558695e-10,
+          "R": -0.22089000703254302,
+          "closure_m": 6.447216892642289e-15,
+          "det": 1.0000055043674674
+        },
+        "alternate": {
+          "rho": 0.6112568592917221,
+          "delta_rho": 5.7347579735522736e-05,
+          "R": -0.22077971631501203,
+          "closure_m": 2.1574785781609402e-14,
+          "det": 1.000001194657321
+        }
+      }
+    ]
+  },
+  "6/7": {
+    "case": "b10",
+    "ratio": "6/7",
+    "return_field_periods": 7,
+    "turns": 3,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "X",
+        "phi_deg": 0.0,
+        "u_deg": 0.0,
+        "rho": 0.4140846432295152,
+        "R": -0.050197878227895565,
+        "dop_gap_m": 3.214140898921206e-09,
+        "dop_turns": 2.9999999980548893,
+        "native": {
+          "rho": 0.41408464198334416,
+          "delta_rho": -1.246171055235834e-09,
+          "R": -0.050195803488209845,
+          "closure_m": 2.636232713698045e-14,
+          "det": 1.0000053315948947
+        },
+        "alternate": {
+          "rho": 0.41415298923660354,
+          "delta_rho": 6.834600708832683e-05,
+          "R": -0.04998431913214074,
+          "closure_m": 3.82226845532711e-14,
+          "det": 0.9999977767733794
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 0.0,
+        "u_deg": 180.0,
+        "rho": 0.3721857734079764,
+        "R": 0.18556282284141978,
+        "dop_gap_m": 2.612517147749167e-10,
+        "dop_turns": 2.9999999998531006,
+        "native": {
+          "rho": 0.37218577346337717,
+          "delta_rho": 5.5400795062610086e-11,
+          "R": 0.185589197448779,
+          "closure_m": 1.0379581520497579e-14,
+          "det": 0.9999952980347317
+        },
+        "alternate": {
+          "rho": 0.37225858458527894,
+          "delta_rho": 7.281117730256748e-05,
+          "R": 0.18396703593082053,
+          "closure_m": 1.3973415908404281e-14,
+          "det": 1.0000026416256358
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 0.0,
+        "rho": 0.470083906632254,
+        "R": 0.18556661981283762,
+        "dop_gap_m": 2.6686740728906285e-10,
+        "dop_turns": 2.9999999993363327,
+        "native": {
+          "rho": 0.4700839067689488,
+          "delta_rho": 1.3669476661704039e-10,
+          "R": 0.18558901622915636,
+          "closure_m": 4.680214485760508e-15,
+          "det": 1.0000069317333278
+        },
+        "alternate": {
+          "rho": 0.4701677049581311,
+          "delta_rho": 8.379832587707137e-05,
+          "R": 0.1839672795918147,
+          "closure_m": 8.97505946288201e-15,
+          "det": 0.9999975533150329
+        }
+      },
+      {
+        "kind": "X",
+        "phi_deg": 90.0,
+        "u_deg": 180.0,
+        "rho": 0.5055125595044988,
+        "R": -0.05019760125327166,
+        "dop_gap_m": 1.0414951573288187e-09,
+        "dop_turns": 2.999999998409733,
+        "native": {
+          "rho": 0.5055125579175183,
+          "delta_rho": -1.5869805469748144e-09,
+          "R": -0.05019503743605758,
+          "closure_m": 1.2189969657099646e-14,
+          "det": 0.9999971385260413
+        },
+        "alternate": {
+          "rho": 0.505601878084962,
+          "delta_rho": 8.931858046323793e-05,
+          "R": -0.049984433498990066,
+          "closure_m": 1.040725179420108e-14,
+          "det": 0.9999980171367114
+        }
+      }
+    ]
+  },
+  "8/9": {
+    "case": "b10",
+    "ratio": "8/9",
+    "return_field_periods": 9,
+    "turns": 4,
+    "seed_limit_rho": 1.2,
+    "direct_integrator": "DOP853, full Fourier evaluation, native radial interpolation, rtol 1e-12, atol 2e-14, max step = 1/256 field period",
+    "refined_steps_per_field_period": 1024,
+    "alternative": "Cubic tangential interpolation preserving the discrete divergence constraint and the radial field, same angular Fourier coefficients at the half mesh.",
+    "matching": "Nearest root of same type at same phi and u within 0.01 in reference rho. Closure <1e-8 m, |det-1| < 1e-4 and prior returns >1e-5 m for refined roots.",
+    "rows": [
+      {
+        "kind": "O",
+        "phi_deg": 0.0,
+        "u_deg": 0.0,
+        "rho": 0.3257236424559409,
+        "R": 0.060496837129608405,
+        "dop_gap_m": 1.1768395991701115e-09,
+        "dop_turns": 4.0000000008724195,
+        "native": {
+          "rho": 0.32572364248201807,
+          "delta_rho": 2.6077195958151833e-11,
+          "R": 0.0604872726866208,
+          "closure_m": 4.290570491745863e-14,
+          "det": 1.000005064003444
+        },
+        "alternate": {
+          "rho": 0.32577158398547484,
+          "delta_rho": 4.794152953396802e-05,
+          "R": 0.06075953051228,
+          "closure_m": 7.000652273219814e-14,
+          "det": 1.0000008311018267
+        }
+      },
+      {
+        "kind": "X",
+        "phi_deg": 0.0,
+        "u_deg": 180.0,
+        "rho": 0.2854343784244207,
+        "R": -0.10161209955097994,
+        "dop_gap_m": 2.8111102373104816e-10,
+        "dop_turns": 4.000000000204613,
+        "native": {
+          "rho": 0.28543437873550975,
+          "delta_rho": 3.110890434143698e-10,
+          "R": -0.10160604237365078,
+          "closure_m": 6.818150266752962e-14,
+          "det": 1.0000129178216846
+        },
+        "alternate": {
+          "rho": 0.28547439336035063,
+          "delta_rho": 4.001493592992178e-05,
+          "R": -0.10222507483782828,
+          "closure_m": 2.7423537345321765e-14,
+          "det": 1.0000065942227563
+        }
+      },
+      {
+        "kind": "O",
+        "phi_deg": 90.0,
+        "u_deg": 0.0,
+        "rho": 0.3940506112209487,
+        "R": 0.06049563507899658,
+        "dop_gap_m": 1.2906436677147733e-10,
+        "dop_turns": 4.0000000003301075,
+        "native": {
+          "rho": 0.39405061147722165,
+          "delta_rho": 2.562729473076786e-10,
+          "R": 0.060484813998853526,
+          "closure_m": 1.0367667049149767e-14,
+          "det": 1.0000106787460603
+        },
+        "alternate": {
+          "rho": 0.3941124083200383,
+          "delta_rho": 6.179709908959996e-05,
+          "R": 0.06075922821589763,
+          "closure_m": 1.1768546949583806e-14,
+          "det": 1.0000016952328494
+        }
+      },
+      {
+        "kind": "X",
+        "phi_deg": 90.0,
+        "u_deg": 180.0,
+        "rho": 0.4189955716608818,
+        "R": -0.10161546034873115,
+        "dop_gap_m": 3.6079803945629986e-10,
+        "dop_turns": 4.000000000550726,
+        "native": {
+          "rho": 0.4189955718499919,
+          "delta_rho": 1.891101164552822e-10,
+          "R": -0.10160717627218141,
+          "closure_m": 1.7104615258548562e-14,
+          "det": 1.000024933347723
+        },
+        "alternate": {
+          "rho": 0.419056215172951,
+          "delta_rho": 6.064351206919172e-05,
+          "R": -0.10222477643243066,
+          "closure_m": 2.0454077338173584e-14,
+          "det": 1.0000088776088727
+        }
+      }
+    ]
+  }
+}

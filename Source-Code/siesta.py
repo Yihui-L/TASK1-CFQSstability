@@ -42,6 +42,19 @@ class ReferenceScan:
                       else '、'.join(self.points.values()))
 
 
+def case4_screened_ratios(ref, base):
+    """Preserve the per-point scan, including ratios with no accepted root."""
+    labels = ref.get('screened_ratios')
+    if not isinstance(labels, list):
+        raise ValueError((base, 'Missing or invalid screened_ratios'))
+    for r in labels:
+        if not isinstance(r, str) or not re.fullmatch(r'[1-9][0-9]*/[1-9][0-9]*', r) or str(Fraction(r)) != r:
+            raise ValueError((base, 'Expected a positive reduced fraction', r))
+    if len(set(labels)) != len(labels):
+        raise ValueError((base, 'Duplicate screened_ratios'))
+    return tuple(labels)
+
+
 def residue_files(path):
     """Return exact winding ratios and filenames in order of increasing |ι|."""
     found = []
@@ -125,6 +138,54 @@ def numerical_settings(path):
     return old,new
 
 
+def case4_middle(g, series):
+    """Show only symmetric crossings rematched inside the same radial band."""
+    rows, retention = [], []
+    for key, label in series.points.items():
+        base = series.root+'/'+key
+        path = base+'/data/'
+        ratios = case4_screened_ratios(g.read(path+'reference.json'), base)
+        roots = g.read(path+'normal_checks.json')
+        checks = g.read(path+'orbit_checks.json')
+        base_run = g.read(path+'final_tracing.json')['traces']['all']
+        step = g.read(path+'step_1024.json')
+        fine = g.read(path+'step_2048.json')
+        n = base_run['survive']
+        n2 = n + sum((x['code1024']==0)-(x['code512']==0) for x in step['changes'])
+        n3 = n2 + sum((x['code2048']==0)-(x['code1024']==0) for x in fine['changes'])
+        assert n3==fine['complete_count_2048'] and base_run['seeds']==309
+        sheet = g.read(path+'summary.json')['reference']['DESC_surface_Krms_Am']/1000
+        retention.append([g.link(base+'/checks',label,'#tracking'),f'{sheet:.3f}',n,n2,n3,
+                          len(step['changes']),len(fine['changes'])])
+        selected, both, single = [], [], []
+        for ratio in ratios:
+            if any(.2<=rho<=.9 for rho in roots['roots_'+ratio.replace('/','_')]):
+                selected.append(ratio)
+            points = common_roots(checks.get(ratio, {'rows':[]}))
+            kinds = {pt['kind'] for pt in points
+                     if all(.2<=p['rho']<=.9 for p in (pt,pt['native'],pt['alternate']))}
+            if kinds=={'O','X'}:
+                both.append(ratio)
+            elif kinds:
+                single.append(ratio+'（'+next(iter(kinds))+'）')
+        rows.append([g.link(base+'/topology',label,'#islands'),*('、'.join(r) or '—' for r in (selected,both,single))])
+    return (g.h('retention','面电流与追踪完整性')
+            +g.para('K 为 DESC 面电流密度在参考 LCFS 上的面积加权均方根。每点在参考网格上布置 309 个起点，'
+                    '按每场周期 512、1024、2048 步追踪，列出追满 512 个场周期的轨迹数。末两列统计相邻步长间终止分类改变的轨迹数。')
+            +g.grid(['⟨β⟩','K (kA/m)','512 步','1024 步','2048 步','512 → 1024','1024 → 2048'],retention,'步长加密与追踪状态',True)
+            +g.para('追踪完整性受插值范围、起点与终态场影响。追满率不能直接换算成磁面覆盖率或粒子约束率。')
+            +g.h('periods','中径有理面与终态周期点')
+            +g.para('范围为 0.2 ≤ ρ ≤ 0.9。输入列按导出 WOUT 的 |ι| 在 s = ρ² 上作三次样条插值。'
+                    '终态列要求每场周期 512 步的对称截点在 1024 步下用两种径向插值都能找到同型根，且三次位置都在上述范围内。'
+                    '此表仅比较统一筛查的 14 组绕转数。点击比压可查看截点位置、Greene 留数、独立积分误差与 DESC 有理面补查。')
+            +g.grid(['⟨β⟩','输入有理面 |ι|','终态同时检出 O 和 X','终态只检出一型'],rows,'中径范围内的交点与周期点',True)
+            +g.para('在 0.8% 和 1.0% 两点，中径 4/5 的 O、X 型点均通过两种径向插值复核。'
+                    f'1.2% 和 1.4% 的基准追踪中，分别只有 {retention[-2][2]} 条和 {retention[-1][2]} 条轨迹追满，'
+                    '因此这两个点检出的周期点较少不能作为避开磁岛的证据。')
+            +g.note('不同截点可能属于同一周期轨道。表中没有列出的绕转数仍有可能存在磁岛。'
+                    '终态残差、自由边界重建、参考面电流的处理与离散误差均会影响比较，不能据此推断岛宽或临界比压。'))
+
+
 def render_siesta(g, series):
     root = series.root
     def index():
@@ -155,17 +216,22 @@ def render_siesta(g, series):
             limits = g.note(subject+'未达到力平衡容差。终态庞加莱截面和周期轨道仅描述本次计算结束时的磁场。')
         return (g.para('各工作点独立进行 SIESTA-lyh 三维自由边界计算。可按名义体平均比压查找单点结果，也可直接对比各点的力平衡和剖面变化。')
                 +g.io_index(('输入与计算',[('guide','参考平衡与计算域'),('points','按比压选择工作点')]),
-                            ('后处理',[('comparison','力残差与剖面变化')]))
+                            ('后处理',[('comparison','力残差与剖面变化'),
+                                  *([('retention','面电流与追踪完整性'),('periods','中径有理面与终态周期点')] if series.case=='Case4' else [])]))
                 +g.h('guide','参考平衡与计算域')
                 +g.para('参考边界与磁轴取自'+g.link(series.desc,'同一工作点的 DESC 平衡')+'。各点的温度、密度和线圈电流各不相同。'
                         '真空室采用同一套几何系数，各截面绕极向平均位置收缩 2%，计算网格延伸至调整后的真空室壁。')
+                +(g.note('Case4 沿用 Case2 的 WOUT 接口。0.6% 点单独调整外扩网格斜率权重，七点采用相同的真空室几何。七个 DESC 平衡均含面电流势，'
+                         'SIESTA 读取体电流并结合外场重建磁场，未把这部分面电流作为独立电流源加入。'
+                         '参考有理面和终态周期点的差异不能单独归因于人工电阻。') if series.case=='Case4' else '')
                 +g.h('points','按名义体平均比压选择')
                 +g.para('每行对应一个工作点。先核对输入和迭代状态，再查看力平衡、一维剖面、二维截面与终态庞加莱图。数值验证分别检查磁场重建、平衡求解和磁力线追踪。')
                 +'<div class="case-points">'+g.grid(['⟨β⟩ · 编号','计算与后处理'],rows,series.case+' 的独立工作点')+'</div>'
                 +g.h('comparison','力平衡与剖面变化')
                 +limits
                 +g.para('点击比压可查看终态庞加莱截面。边缘占比为参考网格 0.9 ≤ ρ ≤ 1 对终态 F² 的贡献。压强和环向电流密度的变化取参考 LCFS 内壳平均剖面的相对 L² 差，各自以本工作点的初态为基准。')
-                +g.grid(['⟨β⟩','初始 F²','终态 F²','边缘占比','压强变化','Jφ 变化'],summary,'各工作点的初末态比较',True))
+                +g.grid(['⟨β⟩','初始 F²','终态 F²','边缘占比','压强变化','Jφ 变化'],summary,'各工作点的初末态比较',True)
+                +(case4_middle(g,series) if series.case=='Case4' else ''))
     first = next(iter(series.points))
     g.render(root, g.TITLES[root], index, f'<a href="{first}/index.html">{series.points[first]} 计算结果 →</a>')
     sources = set()
@@ -180,7 +246,8 @@ def render_case(g, series, base, beta, method=None):
     h, p, note, table = g.h, g.para, g.note, g.grid
     key = 'b14' if method else base.split('/')[-1]
     current = series.currents[key] if series.currents else None
-    full_review = series.case == 'Case2' or current is not None
+    case4_reference = series.case == 'Case4' and not method and current is None
+    full_review = series.case == 'Case2' or case4_reference or current is not None
     review_ratios = FULL_SCAN if full_review else RECHECK
     optimized = g.results[method] if method else None
     case2_method = bool(method and series.case=='Case2')
@@ -202,8 +269,15 @@ def render_case(g, series, base, beta, method=None):
     if full_review:
         assert ref['case_series'] == series.case and ref['case'] == key
         assert ref['checkpoint_sha256']['ideal'] == ref['final_checkpoint_sha256']
+    if case4_reference:
+        review_ratios = case4_screened_ratios(ref, base)
+        if 'wout_axis_check' in ref:
+            assert ref['pressure_check']=='DESC pointwise 2 e n T', base
     tr, vessel = (g.read(data+s) for s in ('final_tracing.json','vessel.json'))
     residues = residue_files(path)
+    if case4_reference:
+        expected = {'residues_'+r.replace('/','_')+'.csv' for r in review_ratios}
+        assert all(name in expected for _,name in residues), (base, residues, review_ratios)
     version = escape(ref['SIESTA_lyh'])
     refined, clearance = load('step_1024.json'), load('tf_clearance.json')
     finer = load('step_2048.json')
@@ -221,6 +295,8 @@ def render_case(g, series, base, beta, method=None):
     # Extended cuts and baseline winding diagnostics use the same terminal field.
     # Only the Case2 b02 length study added seeds to the original sample.
     extended = load('step_check_8192.json')
+    if case4_reference:
+        assert not extended and tr['periods']==512, (base, 'Unexpected long-trace study')
     sampling = ''
     if current:
         assert extended['sha256']==ref['final_checkpoint_sha256']
@@ -399,6 +475,19 @@ def render_case(g, series, base, beta, method=None):
             rows[0][2]='减小由 LCFS 内侧差分估计的径向斜率权重，控制外扩网格的雅可比。'
             rows[1][2]='收紧 PCHELMS 内部的 GMRES 线性求解容差，控制初始化电流源的安培回代误差。'
         geometry = ''
+        if case4_reference:
+            assert new['fac']==(.17 if key=='b06' else .25)
+            jac = vessel['jacobian']
+            assert all(jac[k]['negative_everywhere_sampled'] for k in ('native','dense'))
+            if key=='b06':
+                assert ref['grid_extension_weight']==.17
+                geometry = note('沿用其余六点的 fac = 0.25 时，求解前的外扩截面检查在靠近真空室处发现网格折叠。'
+                                '保持 WOUT、线圈、真空室和迭代参数不变，仅在本点的独立构建中取 fac = 0.17。'
+                                '两次检查均按 1024 × 192 个角向位置估算外扩截面的有向面积因子，并检查径向区间内的极值。'
+                                '估计最小值从 −0.00384 m² 变为 0.00332 m²。'
+                                '该量的符号约定与程序三维雅可比不同。'
+                                f'实际网格的加密核对中，外侧三维雅可比最大值为 {sci(jac["dense"]["outer_max_m3"])} m³，'
+                                '采样范围内保持负号。')
         if current and key=='x0016':
             trial = ref['grid_extension_check']
             jac = vessel['jacobian']
@@ -424,6 +513,8 @@ def render_case(g, series, base, beta, method=None):
         shape = 'Case1 的 p₀(1 − 0.99ρ²)²' if series.case=='Case1' else 'Case2 的 p₀(1 − 0.99ρ⁴)²'
         if case2_method:
             shape = '本方法的 DESC 总压强 2en(ρ)T(ρ)（T 以 eV 计）'
+        elif case4_reference:
+            shape = '该点 DESC 的实际总压强 2en(ρ)T(ρ)（T 以 eV 计）'
         coarse, fine = check['grid49'], check['grid113']
         assert check['delta_u'] < .05 and max(check['delta_v'],check['delta_v_identity']) < 1e-6
         status = ('原始采样通过逐点检查。' if coarse['raw_test'] else
@@ -488,6 +579,8 @@ def render_case(g, series, base, beta, method=None):
                ['求解用时',f'初始化 {elapsed[0]:.1f} s，电阻段 {elapsed[1]:.1f} s，纯理想段 {elapsed[2]:.1f} s，共 {sum(elapsed):.1f} s']]
         islands = ''
         axis_hint = '终态磁轴由磁力线返回映射拟合。'
+        if case4_reference:
+            assert K is not None and K>0
         if method or full_review:
             checks = load('orbit_checks.json')
             robust = [r for r in review_ratios if r in checks and
@@ -497,7 +590,7 @@ def render_case(g, series, base, beta, method=None):
                        if robust else '')
             islands = p(f'终态 F² 的 {edge:.1%} 来自参考网格 0.9 ≤ ρ ≤ 1。'+finding)
             half_note = ''
-            if '1/2' in checks and checks['1/2']['rows']:
+            if not case4_reference and '1/2' in checks and checks['1/2']['rows']:
                 half = common_roots(checks['1/2'])
                 kinds = '、'.join(sorted({x['kind'] for x in half}))
                 half_note = (f'在 |ι| = 1/2 处，初筛的 {len(checks["1/2"]["rows"])} 个截点中，有 {len(half)} 个同时通过两种插值复核'
@@ -525,7 +618,16 @@ def render_case(g, series, base, beta, method=None):
                 +(p('对照优化前后的'+g.link(method,'平衡参数','#balance')+'、'+g.link(method,'线圈电流','#coils')+'、'
                     +g.link(method,'旋转变换','#rational')+'和'+g.link(method,'磁面截面','#geometry')+'。') if case2_method else '')
                 +p('REF 表示 DESC 给出的输入平衡。下文的参考最外闭合磁面（LCFS）和磁轴均取自 REF。')
-                +note(f'DESC 参考平衡包含独立面电流势。{sheet}WOUT 接口传递体电流，本次 SIESTA 计算没有另加该面电流。REF 与 SIESTA 初态 INIT 的差异包含磁场重建和离散的影响。')
+                +(p('Case4 参考平衡取 k = 1、q = 2、η = 0.01。温度与密度的归一化剖面均为 0.01 + 0.99(1 − ρ²)²，'
+                    '因此 p/p₀ = [0.01 + 0.99(1 − ρ²)²]²。此处 η 表示温密剖面的边轴比，与 SIESTA 人工电阻无关。')
+                  if case4_reference else '')
+                +(note(f'该点 DESC 的面电流密度按参考 LCFS 面积加权，均方根为 {K/1000:.3f} kA/m。'
+                       '这部分电流参与了参考自由边界平衡。SIESTA 沿用 Case2 的初始化方式，未将 DESC 面电流势作为独立源传入。')
+                  +p('WOUT 中的 <code>currumnc</code>、<code>currvmnc</code> 表示带雅可比权重的体电流分量。'
+                     '适配时补入十组线圈权重和组名，并修正轴上的电流系数。PCHELMS 对体电流作离散投影，'
+                     'BMW 结合线圈场与等离子体电流计算边界矢势。参考几何及磁场仍保留原平衡的信息。'
+                     '因此，安培回代通过只能确认投影后的电流源得到重建，不能保证 INIT 与 REF 的拓扑相同。')
+                  if case4_reference else note(f'DESC 参考平衡包含独立面电流势。{sheet}WOUT 接口传递体电流，本次 SIESTA 计算没有另加该面电流。REF 与 SIESTA 初态 INIT 的差异包含磁场重建和离散的影响。'))
                 +h('vessel','真空室与计算壁')+vessel_text()
                 +plot('vessel','真空室几何与参考 LCFS')
                 +h('clearance','TF 线圈的局部间隙')
@@ -655,31 +757,40 @@ def render_case(g, series, base, beta, method=None):
     def refined_closure(checks):
         """Match each independent cross-check to a refined root, not the coarse seed."""
         direct = load('dop_refined_check.json')
-        assert direct['case']==ref['method'] and direct['sha256']==ref['final_checkpoint_sha256']
+        assert direct['case']==(key if case4_reference else ref['method']) and direct['sha256']==ref['final_checkpoint_sha256']
         assert direct['rtol']==2.5e-13 and direct['atol']==5e-15 and direct['max_step_period_fraction']==1/512
         roots = {(r,x['phi_deg'],x['u_deg'],x['kind'],x['native']['rho']):x
                  for r,c in checks.items() for x in common_roots(c)}
         rows = direct['rows']
-        assert rows and len(rows)==len(roots)
+        assert len(rows)==len(roots)
+        if case4_reference and not rows:
+            return note('没有同时通过两种插值复核的截点，无法进行加密根的独立闭合检查。')
+        assert rows
         interior = []
         for y in rows:
             x = roots.pop(tuple(y[k] for k in ('ratio','phi_deg','u_deg','kind','rho')))
             assert x['dop_gap_m']==y['old_gap_m'] and y['gap_m']>=0 and 0<=y['delta_turns']<1e-6
             if all(.2<=z['rho']<=.9 for z in (x,x['native'],x['alternate'])):
                 interior.append(y)
-        assert not roots and interior
+        assert not roots and (interior or case4_reference)
         worst = max(rows,key=lambda y:y['gap_m'])
         return (g.sub('加密求根后的独立积分')
                 +p('上表的闭合误差从初筛点出发。对两种插值均复现的截点，改从每场周期 1024 步求得的原插值根出发，'
                    '用 DOP853 直接积分磁场傅里叶级数，最大步长为一个场周期的 1/512，相对容差 2.5 × 10⁻¹³，绝对容差 5 × 10⁻¹⁵。')
                 +p(f'共复核 {len(rows)} 个截点。最大闭合误差为 '+sci(worst['gap_m'],3)
                    +f' m，位于 |ι| = {worst["ratio"]}、ρ ≈ {worst["rho"]:.5f}。'
-                   +f'初筛和两种加密根均在 0.2 ≤ ρ ≤ 0.9 内的 {len(interior)} 个截点中，最大值为 '
-                   +sci(max(x['gap_m'] for x in interior),3)+' m。'))
+                   +(f'初筛和两种加密根均在 0.2 ≤ ρ ≤ 0.9 内的 {len(interior)} 个截点中，最大值为 '
+                     +sci(max(x['gap_m'] for x in interior),3)+' m。' if interior else '中径没有三次位置均符合条件的截点。')))
 
     def orbit_checks(detected):
         """Validate the refined roots against the original terminal return map."""
         checks = g.read(data+'orbit_checks.json')
+        if case4_reference:
+            assert isinstance(checks, dict) and set(checks)<=set(review_ratios), base
+            assert all(isinstance(v['rows'], list) for v in checks.values()), base
+            checks = {r:v for r,v in checks.items() if v['rows']}
+            if not review_ratios:
+                return note('本工作点未筛查周期轨道。')
         assert set(checks)=={ratio for ratio in review_ratios if Fraction(ratio) in detected}
         if not checks:
             return note('本次筛查在 |ι| = '+'、'.join(review_ratios)+' 处未检出符合条件的截点，'
@@ -720,20 +831,21 @@ def render_case(g, series, base, beta, method=None):
             joint = f'{len(common)} / {len(rows)}（{by_type}）'
             table_rows.append([ratio,q,k,kinds,*counts,joint,sci(error,2),sci(measured,2)])
         return (g.sub('重点共振的同型匹配')
-                +p('CFQS 每个完整环向圈含两个场周期。在按场周期折叠的截面上，8/15 轨道经 15 个场周期回归，绕极向 4 圈。6/11 轨道经 11 个场周期回归，绕极向 3 圈。')
+                +p(f'将 |ι|/{sf["nfp"]} 约为最简分数 |k|/q。表中 q 为按场周期折叠后回归所需的场周期数，|k| 为相应极向圈数。'
+                   if case4_reference else 'CFQS 每个完整环向圈含两个场周期。在按场周期折叠的截面上，8/15 轨道经 15 个场周期回归，绕极向 4 圈。6/11 轨道经 11 个场周期回归，绕极向 3 圈。')
                 +p('对筛查所得截点，直接求和磁场傅里叶级数，用 DOP853 积分 q 个场周期。核对物理空间中的闭合距离和实际极向圈数与 |k| 的差。表中两项误差取各组最大值。')
                 +table(['|ι|','场周期 q','极向圈数 |k|','检出类型','原插值','替代插值','同时匹配','闭合误差 (m)','圈数误差'],
                        table_rows,'重点周期轨道的同型匹配与独立积分复核',True)
                 +p(f'将每场周期的积分步数从 {tr["steps_per_period"]} 提高到 {refined["steps_per_period"][1]}。在原径向插值和保持离散散度约束的切向三次插值下分别重新求根。'
                     '匹配要求截面、极向射线和 O 或 X 类型相同，且 |Δρ| &lt; 0.01。表中分母为初筛截点数。'
                     '“同时匹配”只统计同一个初筛截点在两种插值下都通过的情况，括号中给出其中 O 型和 X 型的数量。')
-                +(refined_closure(checks) if case2_method else '')
+                +(refined_closure(checks) if case2_method or case4_reference else '')
                 +note('只检出一类周期点、复核未匹配到同型根或筛查未检出周期点，都不足以排除相应磁岛。轨道闭合也不能证明终态已经达到力平衡。'))
 
     def orbit_tables(desc_roots):
         orbits = []
         detected = {}
-        targets = FULL_SCAN
+        targets = review_ratios if case4_reference else FULL_SCAN
         if not full_review and not method:
             targets = {'b02':('2/5','3/7'), 'b14':('4/9','1/2','4/7')}.get(
                        key, ('2/5','3/7','4/9','1/2','4/7'))
@@ -773,9 +885,9 @@ def render_case(g, series, base, beta, method=None):
             if partial:
                 result += note('。'.join(partial)+'。筛查范围有限，未检出某类点不能排除其存在。')
         verify = ''
-        if method or (path/'orbit_checks.json').is_file():
+        if case4_reference or method or (path/'orbit_checks.json').is_file():
             verify = orbit_checks(detected)
-            if has('periodic_map'):
+            if has('periodic_map') and (orbits or not case4_reference):
                 result += (plot('periodic_map','终态庞加莱截面与周期轨道的返回点')
                            +p('符号区分 O 型和 X 型点，颜色区分绕转数。沿已识别的轨道补全各次返回点，同一条轨道可在截面上出现多次。'))
         check = load('half_check.json')
@@ -803,14 +915,21 @@ def render_case(g, series, base, beta, method=None):
             if unmatched:
                 verify += note('改用三次插值后，'+'、'.join(unmatched)+' 未在指定范围内匹配到同型根。'
                                '这些截点对插值选择敏感，不能据此断定对应周期轨道消失。')
-        for name,label in [('periodic_3_7','3/7 周期轨道'),('edge_2_5','2/5 边缘结构'),
-                           ('periodic_1_2','1/2 周期轨道'),('periodic_4_9','4/9 周期轨道')]:
+        maps = [('periodic_3_7','3/7 周期轨道'),('edge_2_5','2/5 边缘结构'),
+                           ('periodic_1_2','1/2 周期轨道'),('periodic_4_9','4/9 周期轨道')]
+        if case4_reference:
+            maps = [('periodic_'+r.replace('/','_'),r+' 周期轨道') for r in targets if Fraction(r) in detected]
+        for name,label in maps:
             result += opt(name,label)
         if widths:
             result += (table(['分支','O 点 ρ','局部全宽 Δρ','全宽 (mm)'],widths,'终态 3/7 磁岛的局部全宽',True)
                      +p('在 φ = 0° 过 O 点的固定 u 射线上，取相邻 X 点流形的两侧首交点，用 R–Z 弦长定义局部全宽。结果取决于平衡网格和磁场插值。'))
         scope = p('本工作点在对称截面上筛查 |ι| = '+'、'.join(targets)+'。'
                   +'只列出通过闭合、最小周期和留数复核的点。空缺不能用来判定磁岛不存在。')
+        if case4_reference:
+            if not targets:
+                return h('islands','终态周期轨道与 Greene 留数'), verify
+            scope += p('仅对所列绕转数做了终态筛查。DESC 有理面扫描与终态周期点筛查的范围可不同。')
         if full_review:
             scope += p('短周期轨道的圈数 k 由参考网格极向角 u 绕参考轴连续累计，再用独立积分复核。它与上文绕拟合轴的有限程几何绕转数定义不同。仅比较少数截面的极角，可能在快速绕转时漏计整圈。'
                        '如果计算返回映射导数所需的邻近轨道离开有效插值区，则不判定该点的类型。')
@@ -825,7 +944,11 @@ def render_case(g, series, base, beta, method=None):
         if not traces:
             return ''
         good = sum(float(row['finite_winding_accepted']) == 1 for row in traces)
-        return (p(f'在 φ = 0° 截面，围绕拟合磁轴展开几何极角，计算每个完整环向圈的加权绕转数。共 {good} 条轨迹用于对比，横坐标为沿线 ρ 的中位数。')
+        warning = ''
+        if case4_reference and not good:
+            warning = note('没有轨迹同时通过全部绕转筛选条件，图中没有可比较的终态绕转数据。'
+                           '短周期闭合轨道另行求解，不依赖这些长程样本。')
+        return (warning+p(f'在 φ = 0° 截面，围绕拟合磁轴展开几何极角，计算每个完整环向圈的加权绕转数。共 {good} 条轨迹用于对比，横坐标为沿线 ρ 的中位数。')
                 +p('仅保留追满全程、返回点留在参考 LCFS 内且角度分支可靠的轨迹。不同角坐标间和前后半程的绕转差均不超过 10⁻⁴，前后半程的 ρ 中位数之差不超过一个径向网格间距。')
                 +p('有限程绕转可能锁定到有理数，也会受积分长度影响。磁剪切 ŝ = −(ρ/ι) dι/dρ 仅在 DESC 嵌套磁面上给出。'))
 
@@ -837,16 +960,26 @@ def render_case(g, series, base, beta, method=None):
             return note(f'追踪上限为 8192 个场周期时，每场周期从 512 步加密到 1024 步后，'
                         f'{changes} 条磁力线的终止分类改变。图中采用每场周期 512 步的落点。'
                         +g.link(loc('checks'),'查看长程步长检验','#poincare')+'。')
-        if case2_method:
+        if case2_method or case4_reference:
             warning = ''
             for check in (refined,finer):
                 ds = check['changes']
                 if ds:
                     lo,hi = check['steps_per_period']
+                    if case4_reference and len(ds)>6:
+                        warning += f'每场周期从 {lo} 步加密到 {hi} 步后，有 {len(ds)} 条轨迹的终止分类改变。'
+                        continue
                     rs = '、'.join(f'{d["rho"]:.4f}' for d in ds)
                     warning += f'每场周期 {lo} 步与 {hi} 步相比，{len(ds)} 条磁力线的终止分类改变，起点 ρ₀ 为 {rs}。'
-            phase = load('phase_check.json')['rows'][-1]
-            if phase['seeds_over_1mm_nearest']:
+            phase_data = load('phase_check.json')
+            phase = None if case4_reference and not phase_data['seeds'] else phase_data['rows'][-1]
+            if case4_reference:
+                counts = tr['traces']['all']
+                if phase is None or counts['survive'] < tr['seeds']/10:
+                    warning += (f'基准追踪中仅 {counts["survive"]} / {tr["seeds"]} 条追满，'
+                                f'{counts["inner"]} 条到达内侧、{counts["outer"]} 条到达外侧插值界限。'
+                                '截面包含提前终止前的落点。不能据此定位撞壁点或确定物理约束时间。')
+            if phase is not None and phase['seeds_over_1mm_nearest']:
                 warning += (f'中间区域从 1024 步加密到 2048 步后，仍有 {phase["seeds_over_1mm_nearest"]} 个起点的'
                             '长程落点最大最近邻距离超过 1 mm，局部散点形状对步长敏感。')
             return note(warning+'图中为每场周期 512 步的结果。'+g.link(loc('checks'),'查看分区步长检验','#refinement')+'。')
@@ -930,6 +1063,8 @@ def render_case(g, series, base, beta, method=None):
     def topology():
         scan = optimized['scan'] if method else series.scan[j]
         roots = {Fraction(label):values for label,values in scan['roots'].items()}
+        if case4_reference:
+            roots.update({Fraction(k):v for name in ('extra_roots','high_roots') for k,v in scan[name].items()})
         wout = {Fraction(label[6:].replace('_','/')):values
                 for label,values in load('normal_checks.json').items()
                 if re.fullmatch(r'roots_\d+_\d+',label)}
@@ -938,7 +1073,7 @@ def render_case(g, series, base, beta, method=None):
                             for frac,radii in sorted(values.items()) if radii)
         found = locations_for(roots)
         locations = p('在 DESC 参考平衡的有理面扫描中，'+found+'。') if found else ''
-        if full_review and not found:
+        if full_review and not found and (roots or not case4_reference):
             locations = p('本点的'+g.link(method or series.desc,'DESC 有理面扫描','#series-rational' if current else '#rational')
                           +'中，|ι| = '+'、'.join(scan['roots'])+' 均未记录到交点。')
         if current:
@@ -956,8 +1091,64 @@ def render_case(g, series, base, beta, method=None):
             locations += p('对导出 WOUT 的 |ι| 按 s = ρ² 作三次样条插值，得到 '+extra+'。')
         if near_axis:
             locations += p(f'磁轴和 WOUT 第一个非轴全网格面（ρ = {first:.5f}）之间的共振位置对径向采样敏感。')
+        if case4_reference:
+            locations += p('本次筛查以 |ι| 表示绕转数。以完整环向一圈定义环向模数，'
+                           '2/3 对应 (m, |n|) = (3, 2) 及其倍频 (6, 4) 等，4/5 对应 (5, 4) 及其倍频。'
+                           '周期轨道的绕转数不能单独确定主导谐波。')
+            if key in ('b02','b04'):
+                ref_rho = roots[Fraction(2,5)][0]
+                grid_rho = wout[Fraction(2,5)][0]
+                locations += p(f'近轴 2/5 交点在 DESC 中位于 ρ = {ref_rho:.6f}，WOUT 样条给出 {grid_rho:.6f}，'
+                               f'相差 {abs(ref_rho-grid_rho):.6f}。这一差异在 SIESTA 迭代前已经存在。'
+                               'WOUT 径向网格在 s 上等距，近轴处相邻全网格面的 ρ 间距较大。')
+            if key=='b02':
+                points = common_roots(load('orbit_checks.json')['4/9'])
+                for lo,hi in [(0,.2),(.2,.9)]:
+                    assert {pt['kind'] for pt in points
+                            if all(lo<=pnt['rho']<hi for pnt in (pt,pt['native'],pt['alternate']))}=={'O','X'}
+                assert not wout[Fraction(4,9)] and not roots.get(Fraction(4,9),[])
+                locations += p('本点的参考 |ι| 峰值约为 0.444386，低于 4/9 约 0.000058。'
+                               '参考剖面没有跨过 4/9，终态却在近轴和中径都检出 4/9 的 O、X 型截点。'
+                               '下表给出各截面的位置和复核结果。')
         locations += p('参考有理面提供追踪线索。终态是否存在磁岛，还需检查该磁场的返回点和周期轨道。')
         periodic, verify = orbit_tables(roots)
+        if case4_reference and (path/'supplement.json').is_file():
+            extra = load('supplement.json')
+            assert extra['sha256']==ref['final_checkpoint_sha256'] and extra['case']==key
+            expected = {str(Fraction(k)):v for family in ('roots','extra_roots','high_roots')
+                        for k,v in scan[family].items() if v and str(Fraction(k)) not in review_ratios}
+            assert extra['DESC_roots']==expected
+            assert set(extra['checks'])<=set(expected)==set(extra['scan_half_256_512'])
+            refined_rows = extra['refined']
+            ext_rows = []
+            for ratio in sorted(expected,key=Fraction):
+                data_rows = extra['checks'].get(ratio,{'rows':[]})
+                rows = data_rows['rows']
+                n = len(extra['scan_half_256_512'][ratio])
+                periods = Fraction(ratio)/sf['nfp']
+                assert len(rows)==n
+                if rows:
+                    assert data_rows['return_field_periods']==periods.denominator
+                    assert data_rows['turns']==periods.numerator
+                pts = common_roots(data_rows)
+                direct = [i for i in refined_rows if i['ratio']==ratio]
+                assert len(pts)==len(direct)
+                assert {(i['phi_deg'],i['u_deg'],i['kind'],i['rho']) for i in direct} == {
+                    (i['phi_deg'],i['u_deg'],i['kind'],i['native']['rho']) for i in pts}
+                assert all(i['delta_turns']<1e-6 for i in direct)
+                detail = '，'.join(f'{v["kind"]} {v["native"]["rho"]:.5f}' for v in pts)
+                ext_rows.append([ratio,'、'.join(f'{v:.5f}' for v in expected[ratio]),periods.denominator,
+                                 n,len(pts),detail or '—',
+                                 sci(max(i['gap_m'] for i in direct),2) if direct else '—'])
+            if ext_rows:
+                periodic += (g.sub('DESC 有理面补查')
+                    +p('对参考平衡实际跨过、未列入统一筛查的绕转数另作搜索。判据与上表相同，补查点不叠加到统一筛查图。'
+                       '表中 ρ 为 1024 步原插值根在对称截面上的位置。闭合误差由加密根出发，用 DOP853 独立积分。')
+                    +table(['|ι|','DESC 交点 ρ','场周期数','初筛','两种插值均匹配','类型与终态截点 ρ','最大闭合误差 (m)'],
+                           ext_rows,'参考交点与终态返回映射的补充检查',True))
+                if any(Fraction(x).denominator>sf['mpol'] for x in expected):
+                    periodic += note('补查含有 m 超过本次原生磁场极向谱截断的绕转数。可以研究离散磁场的周期轨道，'
+                                    '对应谐波的解析程度仍需提高平衡的谱分辨率后再判断。')
         scans = gallery([('section_'+str(i),'φ = '+f'{val:g}°') for i,val in enumerate(tr['phi_deg'])],' cuts')
         if not scans:
             scans = plot('final_poincare','终态庞加莱截面')
@@ -973,7 +1164,7 @@ def render_case(g, series, base, beta, method=None):
                 if sensitivity>=max(offsets):
                     detail += '拟合敏感度已达到或超过估计的最大偏移，不能据此确认磁轴位移。'
             axis_text = p(f'由局部返回映射拟合得到的轴线在 {len(axis)} 个环向采样位置中，相对参考磁轴的最大偏移约为 {max(offsets):.3f} mm。'+detail)
-            if (method or current) and ref.get('fit_window')==[3,6]:
+            if (method or current or case4_reference) and ref.get('fit_window')==[3,6]:
                 axis_text += p('默认近轴拟合未通过固定点残差检查。此处改用距参考轴 3 至 6 个径向网格间距内的数据作三次拟合，'
                                '并用另外四组区间和拟合阶数估计敏感度。周期轨道的搜索与庞加莱落点的积分均独立于拟合轴。')
             elif full_review and ref.get('fit_window') and ref['fit_window']!=[1.5,4]:
@@ -1014,6 +1205,11 @@ def render_case(g, series, base, beta, method=None):
         exit_text = ''
         if exits:
             exit_text = p(f'边缘另布置 {exits["n_seeds"]:,} 个起点，正反各追踪 {exits["max_field_periods_per_direction"]} 个场周期，其中 {exits["both_no_exit"]:,} 个起点双向均追满上限。')
+        if case4_reference and exits.get('inner_exits'):
+            a,b = exits['inner_exits']
+            c,d = exits['outer_exits']
+            assert a+c==exits['forward_exit'] and b+d==exits['reverse_exit']
+            exit_text += p(f'沿正、反方向到达内侧插值界限的起点分别为 {a}、{b} 个，到达外侧的分别为 {c}、{d} 个。')
         rate = tr['traces']['all']
         intro = (sampling+g.link(loc('checks'),'查看追踪长度与步长检验','#poincare')+'。' if extended else
                  f'终态共追踪 {rate["seeds"]} 条磁力线，{rate["survive"]} 条达到 {tr["periods"]} 个场周期的上限。'
@@ -1055,12 +1251,25 @@ def render_case(g, series, base, beta, method=None):
 
     def phase_checks():
         phase = load('phase_check.json')
-        assert phase['method']==ref['method'] and phase['sha256']==ref['final_checkpoint_sha256']
+        assert phase['sha256']==ref['final_checkpoint_sha256']
+        if case4_reference:
+            assert phase.get('case',key)==key and phase.get('case_series',series.case)==series.case, base
+            assert isinstance(phase['seeds'],int) and phase['seeds']>=0, base
+            if not phase['seeds']:
+                assert phase['periods']==tr['periods']==512
+                assert all(not v['seeds_over_1mm_nearest'] for v in phase['rows'])
+                return note('中间区域没有在三档步长下均追满 512 个场周期的起点，无法比较同序及最近邻距离。')
+        else:
+            assert phase['method']==ref['method']
         assert phase['periods']==tr['periods']==512 and len(phase['rows'])==2
         rows = []
         for v,diagnostic in zip(phase['rows'],(refined,finer)):
             assert v['steps']==diagnostic['steps_per_period']
-            assert isclose(v['ordered']['p95'],diagnostic['middle']['complete_crossings_m']['p95'])
+            if case4_reference:
+                assert 0<=v['seeds_over_1mm_nearest']<=phase['seeds']<=diagnostic['middle']['complete_both']
+            # A two-resolution sample can include seeds missing at the third resolution.
+            if not case4_reference or phase['seeds']==diagnostic['middle']['complete_both']:
+                assert isclose(v['ordered']['p95'],diagnostic['middle']['complete_crossings_m']['p95'])
             assert v['nearest']['n']==2*v['ordered']['n']==2*phase['seeds']*phase['periods']
             rows.append([' → '.join(map(str,v['steps'])),sci(1000*v['ordered']['p95'],2),
                          sci(1000*v['nearest']['p95'],2),sci(1000*v['nearest']['max'],2),
@@ -1089,7 +1298,7 @@ def render_case(g, series, base, beta, method=None):
                 +table(['起点范围','总数','均追满','分类改变','中位数 (mm)','P95 (mm)','P99 (mm)'],rows,'长程落点对步长的敏感性',True)
                 +p('P95 与 P99 分别为第 95 和第 99 百分位。即使追满总数相同，具体轨迹的出界状态也可能不同。'
                    '长程相位差可以放大落点距离，不能把该距离解释为磁岛宽度。')
-                +(phase_checks() if case2_method else ''))
+                +(phase_checks() if case2_method or case4_reference else ''))
 
     def poincare_checks():
         if not extended:
@@ -1146,6 +1355,8 @@ def render_case(g, series, base, beta, method=None):
         changes = refined['changes']
         where = '、'.join(f'ρ₀ = {c["rho"]:.5f}' for c in changes)
         detail = (f'发生变化的起点为 {where}。' if changes else '两档步长下所有起点的终止分类一致。')
+        if case4_reference and len(changes)>6:
+            detail = '各起点的半径、角度与终止状态见数据页的步长对照文件。'
         if tr.get('step_checks'):
             last = tr['step_checks'][-1]
             sensitivity.append(['正反各四个场周期','回程误差的第 99 百分位为 '+sci(last['checks']['all']['roundtrip_error_m']['p99'])+' m'])
@@ -1154,6 +1365,15 @@ def render_case(g, series, base, beta, method=None):
         if tr.get('independent_DOP853_m'):
             dop = tr['independent_DOP853_m']
             sensitivity.append(['DOP853 独立积分',f'{dop["n"]} 个起点的单周期最大偏差为 {sci(dop["maximum"])} m'])
+        if case4_reference and 'independent_DOP853_trials' in tr:
+            trials = tr['independent_DOP853_trials']
+            out = [r for r in trials if r['rk4_code']!=0]
+            assert len(trials)==len(out)+tr['independent_DOP853_m']['n']
+            assert all((r['dop853']=='complete')==(r['rk4_code']==0) for r in trials)
+            if out:
+                sensitivity.append(['单周期样本范围',f'原定 {len(trials)} 条轨迹中，'
+                   +f'{len(out)} 条在两种积分下均触及插值界限，起点 ρ₀ 为 '
+                   +'、'.join(f'{r["rho"]:.5f}' for r in out)+'。仅对两者均追满一个场周期的样本计算终点偏差。'])
         if tr.get('interpolation_test',{}).get('long'):
             v = tr['interpolation_test']['long']['all']
             sensitivity.append(['另一种保散度径向插值',f'终止分类改变 {v["status_disagreements"]} 条，同序落点距离的第 95 百分位为 {sci(v["common_crossings_m"]["p95"])} m'])
@@ -1231,6 +1451,7 @@ def render_case(g, series, base, beta, method=None):
                 ('phase_check.json','长程落点的同序与双向最近邻距离'),
                 ('half_stages.json','三个阶段的 1/2 周期点、留数与插值复核'),
                 ('dop_refined_check.json','两种插值均匹配的截点在加密求根后的独立积分复核'),
+                ('supplement.json','DESC 有理面补查及独立积分'),
                 ('alternate_check.json','岛内轨迹的径向插值复核')])]
         names = {f.name for f in path.iterdir() if f.is_file() and not f.name.startswith('.')}
         missing = names - {name for _,_,_,xs in groups for name,_ in xs}

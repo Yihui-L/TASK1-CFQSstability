@@ -1,0 +1,55 @@
+{
+  "sha256": "5846f2b91bfc2c3070c3f4483c938e7bd3ad4bf21115d74b78bb5cb1687f64d5",
+  "case": "b08",
+  "sampling": "phi=0, 0.2<=rho0<=0.9, only seeds completing all three integrations. Distances in m. Ordered comparison uses the same return number. Unordered comparison uses nearest return of the same seed across resolutions, pooling both directions with no matching constraint.",
+  "seeds": 115,
+  "periods": 512,
+  "rows": [
+    {
+      "steps": [
+        512,
+        1024
+      ],
+      "pair_seeds": 116,
+      "ordered": {
+        "n": 58880,
+        "median": 1.1120810295441055e-08,
+        "p95": 5.379833386418845e-06,
+        "p99": 0.012445760084068261,
+        "max": 0.7783056801238473
+      },
+      "nearest": {
+        "n": 117760,
+        "median": 1.1120810295441055e-08,
+        "p95": 5.379833386418556e-06,
+        "p99": 0.001048522218277338,
+        "max": 0.12589389570452675
+      },
+      "seeds_over_1mm_ordered": 8,
+      "seeds_over_1mm_nearest": 8
+    },
+    {
+      "steps": [
+        1024,
+        2048
+      ],
+      "pair_seeds": 115,
+      "ordered": {
+        "n": 58880,
+        "median": 2.312061335988683e-09,
+        "p95": 1.063993397985522e-06,
+        "p99": 0.007632076025558967,
+        "max": 0.8225391398317736
+      },
+      "nearest": {
+        "n": 117760,
+        "median": 2.312061335988683e-09,
+        "p95": 1.0639933979855196e-06,
+        "p99": 0.0009067699610665107,
+        "max": 0.12578400460509986
+      },
+      "seeds_over_1mm_ordered": 5,
+      "seeds_over_1mm_nearest": 5
+    }
+  ]
+}
