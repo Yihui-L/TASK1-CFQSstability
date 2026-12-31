@@ -48,8 +48,8 @@ O21,O22,TRANSITION2,BOOTSTRAP2=map(in_case2,(O1,O2,TRANSITION,BOOTSTRAP))
 ISLANDS2={in_case2(k):in_case2(v) for k,v in ISLANDS.items()}
 METHODS2={in_case2(k):v for k,v in METHODS.items()}
 OPTIMIZATIONS2={
-    O21:METHODS2[O21],ISLANDS2[O21]:'方法一终态的磁岛分析输入与平衡核验。',
-    O22:METHODS2[O22],ISLANDS2[O22]:'方法二终态的磁岛分析输入与平衡核验。',
+    O21:METHODS2[O21],ISLANDS2[O21]:'单纯形变后的 SIESTA 自由边界计算。对照参考平衡，检查力残差、庞加莱截面和周期点位置。',
+    O22:METHODS2[O22],ISLANDS2[O22]:'剖面调整后的 SIESTA 自由边界计算。对比三组终态的周期点分布，核验积分与插值误差。',
 }
 ANALYSES2={
     TRANSITION2:'连接参考平衡与方法二终态，逐点求解自洽电流和自由边界，跟踪失稳区的变化。',
@@ -124,8 +124,9 @@ def verify_case2(series):
         assert v['ripple_refinement_pct']>=0
 verify_case2(case2_reference)
 siesta1=ReferenceScan(ROOT,I,D,(a,b,scan),bms,ISLANDS)
-siesta2=ReferenceScan(ROOT,I2,D2,case2_reference,bms)
-SIESTA_ROOTS=(I,I2,*ISLANDS.values(),CURRENT_ISLANDS)
+siesta2=ReferenceScan(ROOT,I2,D2,case2_reference,bms,ISLANDS2)
+ISLAND_ROOTS=(*ISLANDS.values(),*ISLANDS2.values())
+SIESTA_ROOTS=(I,I2,*ISLAND_ROOTS,CURRENT_ISLANDS)
 
 def method_data(path):
     data=read(path+'/result.json')
@@ -719,7 +720,7 @@ def optimization():
         +compare('iota')
         +para('中间区域取 0.2 ≤ ρ ≤ 0.9。表中给出全径向范围内的交点 ρ，破折号表示未检测到交点。旋转变换图保留 ι 的符号。有理面的位置不足以确定磁岛宽度。')
         +para('优化后，4/10、4/9、4/8、4/7 在中间区域均无交点。其他有理面仍可能穿过该区域，其中'+crossing_text+'。')
-        +(para('对应的边界与线圈电流见'+link(ISLANDS2[here],label+'的磁岛分析输入')+'。') if second else para('在'+link(ISLANDS[here]+'/topology',label+'的磁岛分析','#islands')+'中查看 SIESTA 终态的周期轨道及其步长和插值复核。'))
+        +para('在'+link((ISLANDS2 if second else ISLANDS)[here]+'/topology',label+'的磁岛分析','#islands')+'中查看 SIESTA 终态的周期轨道及其步长和插值复核。')
         +h('transport','准轴对称性与新经典输运')
         +transport_plots()
         +para(f'LCFS 上的 QA 误差由 {qa0:.5f} 变为 {qa1:.5f}，相对{change} {abs(delta):.2f}%。这个变化仅描述最外磁面。')
@@ -801,7 +802,7 @@ def render(path,title,body,extra='',reserve=False):
         for parent in SIESTA_ROOTS:
             if path.startswith(parent+'/'):
                 crumb+=link(parent)+'<span class="sep">/</span>'
-                if parent in ISLANDS.values():last=title.split(' · ')[-1]
+                if parent in ISLAND_ROOTS:last=title.split(' · ')[-1]
                 break
         crumb+=f'<span>{last}</span>'
     after=('<footer><a href="#top">返回页首 ↑</a>'+extra+'</footer>') if not reserve else ''
@@ -879,8 +880,6 @@ render_siesta(sys.modules[__name__],siesta2)
 for path,section in ISLANDS2.items():
     prefix='../../'
     render(path,TITLES[path],optimization,link(section,'下一节 · '+TITLES[section]+' →'))
-    nxt=O22 if path==O21 else TRANSITION2
-    render(section,TITLES[section],lambda:study.island_input(site_api,path),link(nxt,'下一节 · '+TITLES[nxt]+' →'))
 render(TRANSITION2,TITLES[TRANSITION2],lambda:study.transition(site_api),link(BOOTSTRAP2,'下一节 · '+TITLES[BOOTSTRAP2]+' →'))
 render(BOOTSTRAP2,TITLES[BOOTSTRAP2],lambda:study.bootstrap(site_api),link('Case2','返回 Case2'))
 for j in range(3,7):render(f'Case{j}',f'Case{j}',empty,reserve=True)
@@ -924,7 +923,7 @@ Case2 参考平衡的归一化温度和密度均为 1 − 0.99ρ⁴。{axis_summ
 
 Case2 的两种优化终态在两组网格上都未检出局部理想气球模失稳。[剖面过渡]({url(TRANSITION2)}#resolution) 在 ξ = 0.9 时出现宽度很小的外侧失稳区，只有补充径向采样才检出正本征值。[等压扫描]({url(BOOTSTRAP2)}#sign) 的五档电流均保留局部失稳。两项分析均以 1.4% 参考平衡为起点。
 
-Case2 七个工作点沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 七组计算均在达到力平衡容差前用完了迭代步数，终态截面用于分析当前磁场。
+Case2 七个参考平衡和两种优化终态沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 九组计算均在达到力平衡容差前用完了迭代步数。两栏磁岛分析对照 1.4% 参考平衡和两个优化终态，并分别核验初始化、电阻段和纯理想段的 1/2 周期点。
 
 [数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 

@@ -1,0 +1,111 @@
+{
+  "nominal_beta_percent": 1.4,
+  "selected": "LD0",
+  "sha256": "9bfd778b6323163d55a6ff534c15cd3bfab69102d17bde82b07ed9b1937ae489",
+  "DESC": "0.17.4",
+  "SIESTA_lyh": "3daf2e5",
+  "SIESTA_exe_sha256": "69cc13a2dbb49932c0527059528eaf38765e5619adc8d32a779a110dbe19b446",
+  "groups": [
+    "MC1",
+    "MC2",
+    "MC3",
+    "MC4",
+    "TFC10",
+    "TFC32",
+    "TFC70",
+    "IVPFC1",
+    "IVPFC2",
+    "OVPFC3"
+  ],
+  "extcur": [
+    0.948334670572343,
+    1.0517609002339354,
+    1.0791547120038556,
+    0.9291566338195552,
+    0.009104975141118788,
+    -0.05754162270129858,
+    -0.0989221683353464,
+    0.0919018576039956,
+    0.10146988404488183,
+    -0.24313524347548063
+  ],
+  "currents_A": [
+    -296828.7518891434,
+    -329201.1617732218,
+    -337775.4248572068,
+    -290826.02638552076,
+    -284.98572191701805,
+    1801.0527905506456,
+    3096.263868896342,
+    -18380.37152079912,
+    -20293.976808976367,
+    48627.04869509613
+  ],
+  "mpi_ranks": 6,
+  "method": "M2",
+  "source_reference_sha256": "8af249adc0dd6173402b75a1aa9a71f40fa9bc5a8937c90a494817a14f7879ff",
+  "pressure_check": "DESC pointwise 2 e n T",
+  "resist_substeps": 10,
+  "toroidal_flux_Wb": 0.14473105793528507,
+  "wout_surfs": 193,
+  "mgrid_shape": [
+    240,
+    252,
+    80
+  ],
+  "pc_helmholtz_ampere_error": 1.0586e-10,
+  "coil_sha256": "7a4cc43d4518fec450bc035aeea390f43c90cd6cd5ab5429ca394a57cbb83fd5",
+  "wout_sha256": "1df4055f09d7fef139e3e01d7713504f3cce8c388484412c381888498c8ab588",
+  "wall_sha256": "7dd106692dfa2fc0007abf38452898fdef66f6122fe711170b9bd4e348e2d311",
+  "patch_sha256": "67f075ef00998cba01d9622a90e3fb5eeb9384dea6e701ab8ce141d46083241b",
+  "final_checkpoint_sha256": "9e03d30db38b9811c4c22efd58f35339e6876a0afee368abb1e05aa342295eb7",
+  "case": "b14",
+  "case_series": "Case2",
+  "fit_window": [
+    1.5,
+    4
+  ],
+  "baseline": "3daf2e5e665094ed8a5048dc4e656d915322386b",
+  "source_tree": "89882d84a5eff56a6bb6479db85e3ecfd6e07989",
+  "wout_axis_check": {
+    "grid49": {
+      "raw_max_difference": 3.9201950130518526e-07,
+      "max_unscaled_difference": 1.1882548278663307e-09,
+      "axis_fit": [
+        -9579.677404256227,
+        2806.74649247854,
+        2806.7464925074005
+      ],
+      "raw_test": true
+    },
+    "grid113": {
+      "raw_max_difference": 2.841761670424603e-07,
+      "max_unscaled_difference": 1.2871350918430836e-11,
+      "axis_fit": [
+        -9579.677407479821,
+        2806.746492501298,
+        2806.746492507406
+      ],
+      "raw_test": true
+    },
+    "fit_columns": [
+      "U",
+      "V",
+      "minus_dI_drho_over_4pi_rho"
+    ],
+    "fit_range": [
+      0.00015,
+      0.01
+    ],
+    "fit_degree": 4,
+    "delta_u": 3.2235948310699314e-06,
+    "delta_v": 2.2757831175113097e-08,
+    "delta_v_identity": 2.8865997592220083e-08,
+    "pressure_error_Pa": 3.637978807091713e-12
+  },
+  "checkpoint_sha256": {
+    "initial": "c4c7c8c3c3ce7a1e3412b8f09c1f172af4c6ae5ede5ddfe99d1daaad8d6a806b",
+    "resist": "8aa5ed8f89df97bbd39abd42def8cef6fc901419b6fc1112dbf9517231ca2917",
+    "ideal": "9e03d30db38b9811c4c22efd58f35339e6876a0afee368abb1e05aa342295eb7"
+  }
+}

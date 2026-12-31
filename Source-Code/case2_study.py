@@ -134,35 +134,6 @@ def low_shear(g,q):
         + g.para('延长场线会改变负本征值的大小。三个设置下的符号一致，负值的绝对大小仍对场线长度敏感。'))
 
 
-def island_input(g,path):
-    data=g.results[path]
-    label='方法一' if path==g.O21 else '方法二'
-    ref=g.case2_reference
-    def pair(rows,values):
-        return [[r[-1],v] for r,v in zip(rows,values)]
-    tables=g.desc_tables(pair(ref[0],data['a']),pair(ref[1],data['b']),[ref[2][-1],data['scan']])
-    def show(name):
-        return g.matrix(*tables[name],columns=['指标','参考平衡',label])
-    return (g.para('磁岛分析采用'+g.link(path,label+'的 1.4% DESC 终态')+'和对应的线圈电流。')
-        + g.io_index(('输入',[('state','终态与磁通'),('coils','线圈与面电流')]),
-                     ('剖面与几何',[('rational','旋转变换和有理面'),('shape','磁面形状')]),
-                     ('磁场拓扑',[('islands','磁岛判定')]))
-        + g.h('state','平衡输入与磁通')
-        + show('parameters')
-        + g.para('线圈几何沿用 CFQS 原设计，总环向磁通和等离子体电流取自同一优化终态。')
-        + g.h('coils','线圈与面电流')
-        + show('coils')
-        + g.h('rational','旋转变换与有理面')
-        + show('iota')
-        + g.figure('iota','旋转变换剖面','参考平衡与'+label+'终态',path)
-        + g.para('表中列出 |ι| 与指定有理数的交点。交点只提供候选位置，不能单独确定磁岛的存在或宽度。')
-        + g.h('shape','磁面与磁轴')
-        + g.figure('section','两个环向位置的磁面截面','参考平衡与'+label+'终态',path)
-        + g.h('islands','磁岛判定')
-        + g.note('本页列出 DESC 输入。优化终态的 SIESTA-lyh 庞加莱截面、周期轨道与收敛核验待补充。')
-        + g.para('可单独查看'+g.link(g.I2+'/b14','优化前的 1.4% 参考平衡磁岛分析')+'。'))
-
-
 def context(g):
     values=dict(vars(g))
     values.update(D=g.D2,TRANSITION=g.TRANSITION2,BOOTSTRAP=g.BOOTSTRAP2,

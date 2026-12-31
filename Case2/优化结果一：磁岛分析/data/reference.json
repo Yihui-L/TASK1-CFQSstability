@@ -1,0 +1,138 @@
+{
+  "nominal_beta_percent": 1.4,
+  "selected": "LX0",
+  "sha256": "04ced688d226fa07e028b6a151f5c3572a6c6debc260f3d2ca9c9edbf1954910",
+  "DESC": "0.17.4",
+  "SIESTA_lyh": "3daf2e5",
+  "SIESTA_exe_sha256": "69cc13a2dbb49932c0527059528eaf38765e5619adc8d32a779a110dbe19b446",
+  "groups": [
+    "MC1",
+    "MC2",
+    "MC3",
+    "MC4",
+    "TFC10",
+    "TFC32",
+    "TFC70",
+    "IVPFC1",
+    "IVPFC2",
+    "OVPFC3"
+  ],
+  "extcur": [
+    1.0224832231161567,
+    0.9913000837838306,
+    1.0756538659397181,
+    0.9111081774798906,
+    -0.0164884326114424,
+    -0.053646798566422974,
+    0.0013920783832694138,
+    -0.05566039804979172,
+    -0.028577234496790335,
+    -0.1880468307144016
+  ],
+  "currents_A": [
+    -320037.248835357,
+    -310276.926224339,
+    -336679.66003913176,
+    -285176.85955120577,
+    516.0879407381472,
+    1679.144795129039,
+    -43.57205339633265,
+    11132.079609958344,
+    5715.446899358067,
+    37609.36614288032
+  ],
+  "mpi_ranks": 6,
+  "method": "M1",
+  "source_reference_sha256": "8af249adc0dd6173402b75a1aa9a71f40fa9bc5a8937c90a494817a14f7879ff",
+  "pressure_check": "DESC pointwise 2 e n T",
+  "resist_substeps": 10,
+  "toroidal_flux_Wb": 0.14448417764605817,
+  "wout_surfs": 193,
+  "mgrid_shape": [
+    240,
+    252,
+    80
+  ],
+  "pc_helmholtz_ampere_error": 1.0212e-10,
+  "coil_sha256": "7a4cc43d4518fec450bc035aeea390f43c90cd6cd5ab5429ca394a57cbb83fd5",
+  "wout_sha256": "21e99957331dd63ef481d670452779879598eaf894d2f4a6b03ac6c8a2ddbf25",
+  "wall_sha256": "7dd106692dfa2fc0007abf38452898fdef66f6122fe711170b9bd4e348e2d311",
+  "patch_sha256": "67f075ef00998cba01d9622a90e3fb5eeb9384dea6e701ab8ce141d46083241b",
+  "final_checkpoint_sha256": "fe806404c06335e5e301419ebe248945367f05dfbf2b308ab2983f2224f2ccb8",
+  "case": "b14",
+  "case_series": "Case2",
+  "fit_window": [
+    1.5,
+    4
+  ],
+  "baseline": "3daf2e5e665094ed8a5048dc4e656d915322386b",
+  "source_tree": "89882d84a5eff56a6bb6479db85e3ecfd6e07989",
+  "axis_crosscheck": {
+    "method": "Symmetric one-period elliptic fixed point near fitted axis, positions on 65 cuts including endpoints.",
+    "values": [
+      {
+        "steps": 512,
+        "seed_rho": 0.025052672435788886,
+        "u_rad": 0.0,
+        "closure_m": 2.4702179316630425e-14,
+        "max_separation_from_fit_m": 0.00014948430581258025,
+        "max_separation_from_DESC_m": 0.0025094102197748365,
+        "min_rho_64cuts": 0.006292811239623761,
+        "residue": 0.4091698669392847,
+        "det": 1.000000026598077
+      },
+      {
+        "steps": 1024,
+        "seed_rho": 0.025052672436205584,
+        "u_rad": 0.0,
+        "closure_m": 8.510989468974917e-16,
+        "max_separation_from_fit_m": 0.00014948431111274615,
+        "max_separation_from_DESC_m": 0.0025094102142293032,
+        "min_rho_64cuts": 0.006292811215975034,
+        "residue": 0.4091596958409732,
+        "det": 1.0000000265565419
+      }
+    ]
+  },
+  "wout_axis_check": {
+    "grid49": {
+      "raw_max_difference": 3.5678195420274506e-07,
+      "max_unscaled_difference": 8.320593255224258e-10,
+      "axis_fit": [
+        10.68527250893525,
+        4.9977349414233485,
+        4.997734945228147
+      ],
+      "raw_test": false
+    },
+    "grid113": {
+      "raw_max_difference": 1.8270875568049405e-07,
+      "max_unscaled_difference": 1.235920391143121e-11,
+      "axis_fit": [
+        10.685484039609838,
+        4.997734962772608,
+        4.997734945228139
+      ],
+      "raw_test": false
+    },
+    "fit_columns": [
+      "U",
+      "V",
+      "minus_dI_drho_over_4pi_rho"
+    ],
+    "fit_range": [
+      0.00015,
+      0.01
+    ],
+    "fit_degree": 4,
+    "delta_u": 0.0002115306745871237,
+    "delta_v": 2.134925924934805e-08,
+    "delta_v_identity": 3.8047902606308526e-09,
+    "pressure_error_Pa": 3.637978807091713e-12
+  },
+  "checkpoint_sha256": {
+    "initial": "bf2a4a31565226a54a90fa92a712bde4a5b233f39267404654acf67c954d8632",
+    "resist": "52d496410408147f58e3f5e468138a058cc11d29153adef3918be78510f04aa1",
+    "ideal": "fe806404c06335e5e301419ebe248945367f05dfbf2b308ab2983f2224f2ccb8"
+  }
+}
