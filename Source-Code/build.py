@@ -20,6 +20,7 @@ PREP='数据准备'
 S,P,B,V=['数据准备/'+s for s in ['剖面形状控制公式','DESC数值精度','自由边界指标校准','CFQS真空场优化']]
 D='Case1/参考平衡DESC'
 D2='Case2/参考平衡DESC'
+D4='Case4/参考平衡DESC'
 I='Case1/参考平衡SIESTA'
 I2='Case2/参考平衡SIESTA'
 O1='Case1/优化方法一：单纯形变'
@@ -55,8 +56,9 @@ ANALYSES2={
     TRANSITION2:'连接参考平衡与方法二终态，逐点求解自洽电流和自由边界，跟踪失稳区的变化。',
     BOOTSTRAP2:'固定参考压强，改变温度和密度的比例，比较自举电流、磁剪切和气球模。',
 }
-NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS,*ANALYSES],'Case2':[D2,I2,*OPTIMIZATIONS2,*ANALYSES2],**{'Case'+str(i):[] for i in range(3,7)}}
-TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA'}
+NAV={PREP:[S,P,B,V],'Case1':[D,I,*OPTIMIZATIONS,*ANALYSES],'Case2':[D2,I2,*OPTIMIZATIONS2,*ANALYSES2],
+     'Case3':[],'Case4':[D4],'Case5':[],'Case6':[]}
+TITLES={S:'剖面形状控制公式',P:'DESC 数值精度',B:'自由边界指标校准',V:'CFQS 真空场优化',D:'参考平衡 DESC',D2:'参考平衡 DESC',D4:'参考平衡 DESC',I:'参考平衡 SIESTA',I2:'参考平衡 SIESTA'}
 TITLES.update({path:path.split('/')[-1] for path in OPTIMIZATIONS})
 TITLES.update({path:path.rsplit('/',1)[-1] for path in ANALYSES})
 TITLES.update({path:path.split('/')[-1] for path in (*OPTIMIZATIONS2,*ANALYSES2)})
@@ -70,7 +72,7 @@ def put(path,content):
     target.write_text('\n'.join(line.rstrip() for line in content.strip().splitlines())+'\n',encoding='utf8')
 def crossings(values):
     return '  '.join(f'{x:.5f}' for x in values) or '—'
-def check_column(aa,bb,v,check_resonances=False,grid_size=110):
+def check_column(aa,bb,v,check_resonances=False,grid_size=110,*,allow_empty=False):
     assert len(aa)==20 and len(bb)==22
     assert float(aa[0])==float(bb[0])==v['nominal_beta_pct']
     assert bb[13]==f"{v['min_mid']:.4f}–{v['max_mid']:.4f}"
@@ -84,7 +86,10 @@ def check_column(aa,bb,v,check_resonances=False,grid_size=110):
             assert not v['min_mid']<=4/den<=v['max_mid']
     assert v.get('grid_size',41)==grid_size
     assert 0<=v['unstable']==len(v['rho_unstable'])<=v['visible']<=grid_size
-    assert (v['peak_lambda']>0)==bool(v['unstable'])
+    if v['visible']:
+        assert (v['peak_lambda']>0)==bool(v['unstable'])
+    else:
+        assert allow_empty and v['peak_lambda'] is None and v['rho_peak_lambda'] is None
     assert max(float(aa[j]) for j in (18,19))<=v['redl_81_and_161_max_pct']+1e-10
 
 def reference_data(path):
@@ -93,7 +98,7 @@ def reference_data(path):
     assert [f'{float(x):.1f}%' for x in aa[0]]==bms
     assert [v['nominal_beta_pct'] for v in scans]==list(map(float,aa[0]))
     for col_a,col_b,v in zip(zip(*aa),zip(*bb),scans):
-        check_column(col_a,col_b,v,check_resonances=True)
+        check_column(col_a,col_b,v,check_resonances=True,allow_empty=(path==D4))
     return aa,bb,scans
 
 a,b,scan=reference_data(D)
@@ -103,18 +108,41 @@ for curve,stats in zip(ref_spectra,scan):
     bal.check_spectrum(curve,stats)
 for row_data in (a[1],b[17],b[18]):
     assert all(float(x)<float(y) for x,y in zip(row_data,row_data[1:]))
-case2_reference=reference_data(D2)
-case2_spectra=read(D2+'/ballooning.json')
-assert [x['case'] for x in case2_spectra] == ['b%02d'%i for i in range(2,15,2)]
-for curve,stats in zip(case2_spectra,case2_reference[2]):
-    bal.check_spectrum(curve,stats)
-    bal.check_outer(curve)
 
-def verify_case2(series):
+AUXILIARY_RESONANCES={
+    'extra':('2/6','4/11','8/19','6/14','6/13','8/17','8/15','6/11','3/5','4/6','3/4','4/5','5/6'),
+    'high':('6/7','8/9','10/11'),
+}
+
+def check_extra_roots(v):
+    # These surfaces are diagnostics only. A crossing in the middle region is allowed.
+    for group,levels in AUXILIARY_RESONANCES.items():
+        roots=v[group+'_roots']
+        assert set(roots)==set(levels)
+        assert all(x==sorted(x) and all(0<=r<=1 for r in x) for x in roots.values())
+        inside={k for k,x in roots.items() if any(.2<=r<=.9 for r in x)}
+        assert sorted(inside)==sorted(v[group+'_mid_crossings'])
+        assert 0<=v[group+'_root_error']<1e-7
+        if not any(roots.values()):
+            assert v[group+'_root_error']==0
+
+def checked_reference(path):
+    series=reference_data(path)
+    spectra=read(path+'/ballooning.json')
+    assert [x['case'] for x in spectra]==['b%02d'%i for i in range(2,15,2)]
     aa,bb,scans=series
-    rows=[aa[1],bb[17],bb[18],*[ [v['chord_ne_1e19'][i] for v in scans] for i in (0,1)]]
-    for row in rows:
-        assert all(0<float(x)<float(y) for x,y in zip(row,row[1:]))
+    for curve,stats in zip(spectra,scans):
+        bal.check_spectrum(curve,stats,allow_empty=(path==D4))
+        bal.check_outer(curve,case2_schedule=(path==D2))
+        if path==D4:
+            check_extra_roots(stats)
+    assert all(0<float(x)<float(y) for x,y in zip(aa[1],aa[1][1:]))
+    chords=zip(*(v['chord_ne_1e19'] for v in scans))
+    assert all(len(v['chord_ne_1e19'])==2 for v in scans)
+    for row in (bb[17],bb[18],*chords):
+        assert all(0<float(x)<=float(y) for x,y in zip(row,row[1:]))
+        if path==D2:
+            assert all(float(x)<float(y) for x,y in zip(row,row[1:]))
     for a_col,b_col,v in zip(zip(*aa),zip(*bb),scans):
         assert max(float(a_col[k]) for k in (7,11,14,17)) < 1
         assert abs(float(a_col[1])/float(a_col[0])-1)<=.008
@@ -122,7 +150,10 @@ def verify_case2(series):
         assert .01<=v['nu_e05']<=1 and .01<=v['nu_i05']<=1
         assert 0<=v['redl_81_and_161_max_pct']<=.45
         assert v['ripple_refinement_pct']>=0
-verify_case2(case2_reference)
+    return series,spectra
+
+case2_reference,case2_spectra=checked_reference(D2)
+case4_reference,case4_spectra=checked_reference(D4)
 siesta1=ReferenceScan(ROOT,I,D,(a,b,scan),bms,ISLANDS)
 siesta2=ReferenceScan(ROOT,I2,D2,case2_reference,bms,ISLANDS2)
 ISLAND_ROOTS=(*ISLANDS.values(),*ISLANDS2.values())
@@ -253,6 +284,7 @@ def home():
         (I2,'查看 '+siesta2.label+' 的自由边界计算、力残差、压强与电流剖面、终态庞加莱截面和周期轨道。')])
       +sub('1.4% 比压下的两种优化')+directory(OPTIMIZATIONS2.items())
       +sub('1.4% 比压下的剖面与电流扫描')+directory(ANALYSES2.items())
+      +'<h2 class="rule">Case4</h2>'+directory([(D4,'采用边缘梯度为零的温密剖面。比较七个比压点的自举电流、旋转变换、自由边界残差与局部稳定性。')])
       +'</div><aside aria-label="切换 Case1 工作点"><div class="switcher" role="group" aria-label="名义体平均比压">'+buttons+'</div>'
       +figure('section-b14','磁面截面 · ⟨β⟩ = 1.4%','Case1 两个环向位置的有限比压与真空磁面',D,True)
       +f'<p id="spotlight-values" class="selected-values" aria-live="polite">{line(6)}</p></aside></div>')
@@ -481,10 +513,12 @@ def desc_tables(aa,bb,scans):
     diagnostics=aa+[[v['redl_81_and_161_max_pct'] for v in scans]]
     force.append((20,'Redl L₂，四项最大值 (%)','.4f'))
     resonances=bb+[[crossings(v['roots']['4/7']) for v in scans]]
+    precision='.5f' if scans[0].get('grid_size')==110 else '.3f'
     stability=[[str(v['visible']) for v in scans],[str(v['unstable']) for v in scans],
-               [v['peak_lambda']*1e3 for v in scans],[v['rho_peak_lambda'] for v in scans]]
+               [f"{v['peak_lambda']*1e3:.5f}".replace('-','−') if v['visible'] else '—' for v in scans],
+               [format(v['rho_peak_lambda'],precision) if v['visible'] else '—' for v in scans]]
     stability_rows=[(0,'有效面数',None),(1,'不稳定面数',None),
-                    (2,'λ<sub>max</sub> 峰值 (10⁻³)','.5f'),(3,'峰值处 ρ','.5f' if scans[0].get('grid_size')==110 else '.3f')]
+                    (2,'λ<sub>max</sub> 峰值 (10⁻³)',None),(3,'峰值处 ρ',None)]
     groups=['MC1','MC2','MC3','MC4','TFC10','TFC32','TFC70','IVPFC1','IVPFC2','OVPFC3']
     currents=[(i+1,g+' (kA)','+.4f') for i,g in enumerate(groups)]+[(11,'G<sub>sheet</sub> (A)','+.3f')]
     iota=[(12,'全域 max |ι|','.6f'),(13,'中间区域 |ι|',None),(14,'ρ，|ι| = 4/10',None),(15,'ρ，|ι| = 4/9',None),(16,'ρ，|ι| = 4/8',None),(22,'ρ，|ι| = 4/7',None)]
@@ -508,22 +542,24 @@ def desc():
         stability=bal.reference_summary(ref_spectra))
 
 def reference_page(tables,*,intro,heading,trend,range_note,residual,currents,collisions,
-                   crossing,limits,current_note,stability,method_note='',ripple_note=''):
+                   crossing,limits,current_note,stability,method_note='',ripple_note='',auxiliary=''):
     faces=''.join(figure(f'section-b{i*2+2:02d}',f'⟨β⟩ = {v}',f'名义比压 {v} 的磁面和原始真空场对照').replace('<figure>',f'<figure id="b{i*2+2:02d}">') for i,v in enumerate(bms))
     return (para(intro)
      +io_index(('输入',[('input','温密形状与工作点')]),
                ('计算',[('solve','自由边界与自举电流'),('residual','平衡残差')]),
                ('零维参数',[('equilibria','平衡参数'),('coils','线圈与面电流'),('scan','比压扫描'),('operating','温密与碰撞率')]),
                ('一维剖面',[('profiles','温密、压强与电流密度'),('rational','旋转变换与有理面'),
+                        *([('extra-roots','辅助有理面')] if auxiliary else []),
                         ('transport','QA 与输运'),('stability','Mercier 与气球模')]),
                ('二维截面',[('sections','磁面与真空场对照')]),
-               ('数值核验',([('outer','外侧磁面')] if here==D2 else [])+[('window','局部窗口与沿场分辨率')]))
+               ('数值核验',([('outer','外侧磁面')] if here in (D2,D4) else [])+[('window','局部窗口与沿场分辨率')]))
      +h('input','温密剖面与比压工作点')
      +para('以 eV 为温度单位，双组分总压强为 p = 2enT。固定归一化剖面形状，在各名义比压点分别确定芯部温度和密度。')
      +para('七个工作点从 0.2% 到 1.4%，间隔 0.2 个百分点。优先要求两条剖面随比压单调不减，再检查中间区域的低阶有理面。'
            '取 0.2 ≤ ρ ≤ 0.9 为中间区域，重点筛查 |ι| = 4/10、4/9、4/8 和 4/7。')
      +h('solve','自由边界平衡与自举电流自洽')
-     +para('各工作点独立求解。固定线圈位置，调节线圈电流、边界形状、总环向磁通、电流剖面与面电流势，使边界条件和 QA–Redl 自举电流同时满足数值要求。气球模仅在求解后评估。')
+     +para('各工作点均固定线圈位置，要求自由边界平衡与 QA–Redl 自举电流自洽。气球模仅在求解后评估。' if here==D4 else
+           '各工作点独立求解。固定线圈位置，调节线圈电流、边界形状、总环向磁通、电流剖面与面电流势，使边界条件和 QA–Redl 自举电流同时满足数值要求。气球模仅在求解后评估。')
      +para(method_note or '使用官方 DESC 0.17.4。平衡取 L = M = N = 12，面电流势取 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。边界目标沿用 BoundaryError 默认归一化，收敛后在 128 × 128 和 192 × 192 网格复核。')
      +para('装置参数以原版真空场为基准。各约束的归一化方式和网格见'+link(P,'DESC 数值精度')+'。')
      +h('residual','体内与边界残差')
@@ -555,6 +591,7 @@ def reference_page(tables,*,intro,heading,trend,range_note,residual,currents,col
      +matrix(*tables['iota'])
      +para(crossing)
      +note(limits)
+     +auxiliary
      +h('transport','准轴对称性与新经典输运')
      +transport_plots()
      +para('菱形标记为 ρ = 0.30、0.60、1.00 处的有效波纹度加密结果。')
@@ -568,7 +605,9 @@ def reference_page(tables,*,intro,heading,trend,range_note,residual,currents,col
      +h('sections','二维截面 · 有限比压与原始真空场')
      +para('每幅图同时显示半个场周期处（左，φ = π/2）和零环向角处（右，φ = 0）。灰线和叉号为原始真空场，彩线和空心圆为有限比压平衡。磁面取 ρ = 0.25、0.50、0.75、1.00。')
      +'<div class="gallery surfaces">'+faces+'</div>'
-     +(bal.reference_checks(site_api,ref_spectra) if here==D else bal.case2_checks(site_api,case2_spectra)))
+     +(bal.reference_checks(site_api,ref_spectra) if here==D else
+       bal.case2_checks(site_api,case2_spectra) if here==D2 else
+       bal.case4_checks(site_api,case4_spectra)))
 
 def case2():
     _,bb,_=case2_reference
@@ -593,6 +632,32 @@ def case2():
        +h('analyses','1.4% 比压 · 剖面与电流扫描')
        +para('两条路径都从同一个参考平衡出发。分析一允许压强形状改变，分析二在每个径向位置保持压强不变。')
        +directory(ANALYSES2.items()))
+
+CASE4_SHAPE='F(ρ) = 0.01 + 0.99(1 − ρ²)²'
+
+def case4():
+    _,bb,scans=case4_reference
+    onset=next((i for i,d in enumerate(case4_spectra) if d['summary']['unstable']),None)
+    onset_note=''
+    if onset and scans[onset-1]['max_mid']<.5 and scans[onset]['min_mid']>4/7:
+        onset_note=para(f'统一网格上首次检出正本征值的工作点为 {bms[onset]}。'
+                  f'从 {bms[onset-1]} 到 {bms[onset]}，中间区域（0.2 ≤ ρ ≤ 0.9）的 |ι| 区间从 {bb[13][onset-1]} 变为 {bb[13][onset]}。'
+                  '若各磁面的 |ι| 随升压连续变化，途中将穿过 4/8 和 4/7。'
+                  '这两个工作点的磁场和电流分布均有变化，无法单独确定固定磁场位型的临界比压。')
+    return (para('Case4 取 k = 1、q = 2、η = 0.01。温度和密度的归一化剖面为 '+CASE4_SHAPE+'，总压强满足 p(ρ)/p(0) = F(ρ)²。')
+       +io_index(('输入',[('input','剖面形状与边缘条件')]),
+                 ('参考平衡',[('desc','DESC 自由边界平衡')]),
+                 ('后处理',[('ballooning','局部理想气球模')]))
+       +h('input','温密剖面与边缘条件')
+       +para('与 '+link('Case1','Case1')+' 相比，'+link(S,'剖面指数 q','#cases')+' 从 1 变为 2。两组的温度和密度在 LCFS 均保留各自轴值的 1%，压强保留轴值的 0.01%。'
+             'Case4 的 F′(ρ) = −3.96ρ(1 − ρ²)，磁轴和 LCFS 处的温度、密度与压强梯度均为零。边缘压强仍有限。')
+       +h('desc','参考平衡 DESC')
+       +para(f'名义体平均比压从 {bms[0]} 到 {bms[-1]}。'+axis_summary(bb)+'选择比压可直接查看磁面截面。')
+       +'<nav class="list-of-links" aria-label="截面位置">'+''.join(link(D4,bm,f'#b{2*i+2:02d}') for i,bm in enumerate(bms))+'</nav>'
+       +directory([(D4,'查看自由边界与 QA–Redl 自洽残差、线圈与面电流、温密与碰撞率、有理面位置、九项径向剖面及磁面截面。')])
+       +h('ballooning','局部理想气球模')
+       +onset_note
+       +bal.case4_overview(site_api,case4_spectra))
 
 def axis_summary(bb):
     def change(name,values,unit):
@@ -621,17 +686,68 @@ def resonance_summary(scans):
     return (f'七个工作点在 0.2 ≤ ρ ≤ 0.9 内均避开 4/10、4/9、4/8 和 4/7。'
             f'与这四条共振的最小 |ι| 间隔约为 {gap:.4g}，出现在 {beta} 点，最接近 4/{den}。')
 
-def transition_note(scans):
+def transition_note(scans,*,grouped=False):
     intervals=[]
     for b0,b1,x,y in zip(bms,bms[1:],scans,scans[1:]):
+        levels=[]
         for den in (10,9,8,7):
             if x['max_mid']<4/den<y['min_mid'] or y['max_mid']<4/den<x['min_mid']:
-                intervals.append(f'从 {b0} 到 {b1} 会经过 4/{den}')
-    lead='若固定 ρ 处的 |ι| 在升压时连续变化，'+'，'.join(intervals)+'。' if intervals else ''
+                levels.append(f'4/{den}')
+        if grouped and levels:
+            if x['min_mid']>y['max_mid']:
+                levels.reverse()
+            intervals.append(f'从 {b0} 到 {b1} 会经过 '+'、'.join(levels))
+        else:
+            intervals.extend(f'从 {b0} 到 {b1} 会经过 {level}' for level in levels)
+    region='中间区域内各' if grouped else ''
+    lead='若'+region+'固定 ρ 处的 |ι| 在升压时连续变化，'+'，'.join(intervals)+'。' if intervals else ''
     return lead+'四条目标共振之外仍有其他有理面。交点位置无法给出磁岛宽度，也无法保证连续升压过程中无岛。'
 
+def extra_roots_table(scans):
+    names={'2/6':'2/6 = 1/3','6/14':'6/14 = 3/7','4/6':'4/6 = 2/3',
+           '3/5':'6/10 = 3/5','3/4':'6/8 = 3/4','5/6':'10/12 = 5/6'}
+    def positions(roots):
+        return '<br>'.join(f'<strong>{r:.5f}*</strong>' if .2<=r<=.9 else f'{r:.5f}' for r in roots) or '—'
+    levels=[(group,k) for group,keys in AUXILIARY_RESONANCES.items() for k in keys]
+    rows=[[names.get(k,k),*[positions(v[group+'_roots'][k]) for v in scans]] for group,k in levels]
+    active=[]
+    for label,v in zip(bms,scans):
+        inside=[k for group,k in levels if k in v[group+'_mid_crossings']]
+        if inside:
+            active.append(label+'（'+'、'.join(inside)+'）')
+    finding=('中间区域内有辅助有理面交点的工作点为 '+'，'.join(active)+'。' if active else
+             f'七个工作点的中间区域内均未检出这 {len(rows)} 条辅助有理面的交点。')
+    error=max(v[group+'_root_error'] for v in scans for group in AUXILIARY_RESONANCES)
+    check=(f'在交点处用 DESC 回代，最大 |Δι| 为 {error:.3g}。'
+           if any(v[group+'_roots'][k] for v in scans for group,k in levels) else '')
+    return (h('extra-roots','辅助有理面的交点')
+            +para(f'主筛选条件仍为上表的四条共振。下表另查 {len(rows)} 条有理面，仅作风险提示。CFQS 有两个场周期，同一 |ι| 的等价分数合并为一行。')
+            +para('在 401 个等距 ρ 上计算 |ι|，取 M = N = 64，以三次样条插值求交点。'+check+
+                  '各列给出 ρ，星号标出 0.2 ≤ ρ ≤ 0.9 内的交点，破折号表示全径向范围内未检出交点。')
+            +grid(['|ι|',*bms],rows,'辅助有理面的交点位置',True)
+            +para(finding+'有理面的位置只说明可能发生共振，磁岛的存在与宽度还需检查磁场拓扑。'))
+
 def desc2():
-    aa,bb,scans=case2_reference
+    return scan_page(case2_reference,case2_spectra,
+        intro='Case2 采用 k = 2、q = 1、η = 0.01。电子与离子的温度相同，密度相同。七个自由边界平衡均保持 n/n₀ = T/T₀ = 1 − 0.99ρ⁴，p/p₀ = (1 − 0.99ρ⁴)²。',
+        method_note='以同一名义比压的 Case1 几何与电流为初值，按 Case2 剖面重新求解。采用官方 DESC 0.17.4，平衡 L = M = N = 12，面电流势 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。保留 BoundaryError 的默认归一化，0.8%、1.2% 和 1.4% 点在精修时提高了局部角区的残差权重。七点统一用 128 × 128 和 192 × 192 两套边界网格复核。',
+        trend='归一化剖面形状固定，因此任意固定 ρ 处的密度、温度和压强均随比压逐点升高。两条中平面径向弦的平均密度也逐点升高。')
+
+def desc4():
+    summary=bal.case4_sign(bms,case4_spectra,joint=False)
+    return scan_page(case4_reference,case4_spectra,
+        intro='Case4 采用 k = 1、q = 2、η = 0.01。电子与离子的密度相同，温度相同。七个平衡保持 n/n₀ = T/T₀ = '+CASE4_SHAPE+'，p/p₀ = F(ρ)²。边缘压强为轴值的 10⁻⁴，边缘压强对 ρ 的导数为零。',
+        method_note=('先用官方 DESC 0.17.4 求解三维自由边界平衡，联合调整边界形状、线圈电流、面电流势、等离子体电流剖面、温度和密度的幅值以及总环向磁通。'
+                     '平衡取 L = M = N = 12，面电流势取 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。'
+                     '随后在部分工作点保持等离子体内部平衡不变，进一步调整面电流势的周期部分和各组独立线圈电流。'
+                     '边界目标始终采用 BoundaryError 默认归一化，部分精修阶段提高了局部角区的残差权重。最后用 128 × 128 和 192 × 192 两套边界网格复核。'),
+        trend='各点温密形状固定。同一 ρ 处的密度、温度和压强以及两条中平面径向弦的平均密度均随比压单调不减。',
+        stability=(summary+'主图以 10⁻³ 为单位，插图放大 0.6% 点的局部曲线。'
+                   +link(D4,'外侧加密图','#outer')+'以 10⁻⁶ 为单位。两图在零线上下分别使用线性刻度，跨图比较时请按刻度读数。'),
+        auxiliary=extra_roots_table(case4_reference[2]))
+
+def scan_page(series,spectra,*,intro,trend,method_note='',stability='',auxiliary=''):
+    aa,bb,scans=series
     tables=desc_tables(aa,bb,scans)
     peaks='、'.join(f'{max(map(float,aa[j])):.4f}%' for j in (11,14,17))
     redl=max(v['redl_81_and_161_max_pct'] for v in scans)
@@ -639,10 +755,9 @@ def desc2():
         values=[v[key] for v in scans]
         return f'{min(values):.4f}–{max(values):.4f}'
     return reference_page(tables,
-        intro='Case2 采用 k = 2、q = 1、η = 0.01。电子与离子的温度相同，密度相同。七个自由边界平衡均保持 n/n₀ = T/T₀ = 1 − 0.99ρ⁴，p/p₀ = (1 − 0.99ρ⁴)²。',
-        method_note='以同一名义比压的 Case1 几何与电流为初值，按 Case2 剖面重新求解。采用官方 DESC 0.17.4，平衡 L = M = N = 12，面电流势 M<sub>Φ</sub> = N<sub>Φ</sub> = 12。保留 BoundaryError 的默认归一化，0.8%、1.2% 和 1.4% 点在精修时提高了局部角区的残差权重。七点统一用 128 × 128 和 192 × 192 两套边界网格复核。',
+        intro=intro,method_note=method_note,
         heading='温度、密度与名义比压',
-        trend=axis_summary(bb)+'归一化剖面形状固定，因此任意固定 ρ 处的密度、温度和压强均随比压逐点升高。两条中平面径向弦的平均密度也逐点升高。',
+        trend=axis_summary(bb)+trend,
         range_note='旋转变换图中的竖线表示各点在 0.2 ≤ ρ ≤ 0.9 内的 |ι| 取值范围。连线仅用于比较离散工作点。',
         residual=(f'七点的体力残差 f<sub>V</sub> 最大为 {max(map(float,aa[7])):.4f} × 10⁻³。'
                   f'法向场、总压和安培残差的最高采样峰值分别为 {peaks}。Redl 四项误差的最大值为 {redl:.4f}%。'),
@@ -650,10 +765,11 @@ def desc2():
         collisions=(f'在 ρ = 0.5 处，电子的 ν<sub>∗</sub> 为 {span("nu_e05")}，离子为 {span("nu_i05")}。'
                     f'弦均密度与 Sudo 估算上限之比在七点中最高为 {max(map(float,bb[21])):.3f}%。'),
         crossing=resonance_summary(scans),
-        limits=transition_note(scans),
+        limits=transition_note(scans,grouped=bool(auxiliary)),
+        auxiliary=auxiliary,
         ripple_note=f'七个平衡共复核 21 个加密采样点。与常规网格相比，ε<sub>eff</sub> 的最大相对变化为 {max(v["ripple_refinement_pct"] for v in scans):.3f}%。',
         current_note='平衡与 QA–Redl 的环向体电流密度采用相同的薄壳平均。轴处 I(0) = I′(0) = 0，体电流密度仍可有限。LCFS 处的面电流密度 K 由面电流势另行计算。',
-        stability=bal.reference_summary(case2_spectra))
+        stability=stability or bal.reference_summary(spectra))
 
 def optimization():
     data=results[here]
@@ -778,8 +894,8 @@ def render(path,title,body,extra='',reserve=False):
     if path==ISLANDS[O2]:
         html=(html+'<nav class="list-of-links transition-entry" aria-label="相关分析">'
               +'<strong>相关分析</strong>'+''.join(link(k) for k in ANALYSES)+'</nav>')
-    if not search and not reserve and path not in ('',PREP,'Case1','Case2'):
-        search_title='Case2 · '+title if path.startswith('Case2/') else title
+    if not search and not reserve and path not in ('',PREP,'Case1','Case2','Case4'):
+        search_title=path.split('/')[0]+' · '+title if path.startswith(('Case2/','Case4/')) else title
         if path in ANALYSES:search_title='Case1 · '+title
         for start,group in enumerate(re.split(r'<h2 id="',html)):
             if not start:
@@ -882,7 +998,10 @@ for path,section in ISLANDS2.items():
     render(path,TITLES[path],optimization,link(section,'下一节 · '+TITLES[section]+' →'))
 render(TRANSITION2,TITLES[TRANSITION2],lambda:study.transition(site_api),link(BOOTSTRAP2,'下一节 · '+TITLES[BOOTSTRAP2]+' →'))
 render(BOOTSTRAP2,TITLES[BOOTSTRAP2],lambda:study.bootstrap(site_api),link('Case2','返回 Case2'))
-for j in range(3,7):render(f'Case{j}',f'Case{j}',empty,reserve=True)
+render('Case4','Case4',case4)
+prefix='../../'
+render(D4,TITLES[D4],desc4,link(P,'查看计算精度')+'　'+link('Case4','返回 Case4'))
+for j in (3,5,6):render(f'Case{j}',f'Case{j}',empty,reserve=True)
 put('Source-Code/search-index.js','window.CFQS_INDEX = '+json.dumps(INDEX,ensure_ascii=False,indent=1)+';')
 render('Source-Code','全站搜索',find)
 def url(key):return BASE+quote(key)+'/'
@@ -912,6 +1031,7 @@ put('README.md',f"""# CFQS 低比压平衡与稳定性研究
 | [Case2 · 参考平衡 DESC]({url(D2)}) | k = 2、q = 1、η = 0.01，七个参考平衡的参数、磁面、径向剖面与局部稳定性 |
 | [Case2 · 参考平衡 SIESTA]({url(I2)}) | {siesta_links(siesta2)} 自由边界计算，真空室、力平衡、压强与电流剖面、终态磁场拓扑及追踪验证 |
 {study_rows}
+| [Case4 · 参考平衡 DESC]({url(D4)}) | k = 1、q = 2、η = 0.01，七个比压点的平衡参数、磁面、径向剖面与局部稳定性 |
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
@@ -925,7 +1045,9 @@ Case2 的两种优化终态在两组网格上都未检出局部理想气球模�
 
 Case2 七个参考平衡和两种优化终态沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 九组计算均在达到力平衡容差前用完了迭代步数。两栏磁岛分析对照 1.4% 参考平衡和两个优化终态，并分别核验初始化、电阻段和纯理想段的 1/2 周期点。
 
-[数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
+Case4 的温度和密度采用 {CASE4_SHAPE}，压强的归一化剖面为 F(ρ)²。{axis_summary(case4_reference[1])}七个参考平衡采用 [110 面统一网格]({url(P)}#ballooning) 和 [外侧 41 面网格]({url(D4)}#outer)，去重后共 140 面。{bal.case4_sign(bms,case4_spectra)}
+
+[数据准备](数据准备/)、[Case1](Case1/)、[Case2](Case2/)、[Case3](Case3/)、[Case4](Case4/)、[Case5](Case5/) 和 [Case6](Case6/) 对应网站的七个一级目录。Case3、Case5 和 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 
 [Source-Code](Source-Code/) 保存静态站点生成器、样式、搜索脚本和字体许可。GitHub Pages 从 main 分支根目录发布。在本目录用 Python 3.9 或更高版本执行 `python3 Source-Code/build.py` 重建页面，执行 `python3 -m http.server 8000` 后访问 [本地首页](http://localhost:8000/)。
 """)

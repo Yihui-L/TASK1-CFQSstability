@@ -25,6 +25,7 @@
 | [Case2 · 优化结果二：磁岛分析](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E4%BC%98%E5%8C%96%E7%BB%93%E6%9E%9C%E4%BA%8C%EF%BC%9A%E7%A3%81%E5%B2%9B%E5%88%86%E6%9E%90/) | 剖面调整后的 SIESTA 自由边界计算。对比三组终态的周期点分布，核验积分与插值误差。 |
 | [Case2 · 分析一：优化路径过渡](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%88%86%E6%9E%90%E4%B8%80%EF%BC%9A%E4%BC%98%E5%8C%96%E8%B7%AF%E5%BE%84%E8%BF%87%E6%B8%A1/) | 连接参考平衡与方法二终态，逐点求解自洽电流和自由边界，跟踪失稳区的变化。 |
 | [Case2 · 分析二：自举电流分析](https://yihui-l.github.io/TASK1-CFQSstability/Case2/%E5%88%86%E6%9E%90%E4%BA%8C%EF%BC%9A%E8%87%AA%E4%B8%BE%E7%94%B5%E6%B5%81%E5%88%86%E6%9E%90/) | 固定参考压强，改变温度和密度的比例，比较自举电流、磁剪切和气球模。 |
+| [Case4 · 参考平衡 DESC](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/) | k = 1、q = 2、η = 0.01，七个比压点的平衡参数、磁面、径向剖面与局部稳定性 |
 
 Case1 的名义体平均比压从 0.2% 增至 1.4%，芯部密度和温度均逐点升高。七个 DESC 参考平衡在 0.2 ≤ ρ ≤ 0.9 内均避开 |ι| = 4/10、4/9、4/8 和 4/7。各点独立求解，尚未验证连续升压中的磁岛演化。
 
@@ -38,6 +39,8 @@ Case2 的两种优化终态在两组网格上都未检出局部理想气球模�
 
 Case2 七个参考平衡和两种优化终态沿用 Case1 七组参考平衡和两组优化平衡的 SIESTA-lyh 可执行文件。该构建以 `3daf2e5` 为基础，调整了外扩网格的斜率权重和 PCHELMS 内部线性求解容差。各点的“数据与输入”提供数值补丁与校验值。Case2 九组计算均在达到力平衡容差前用完了迭代步数。两栏磁岛分析对照 1.4% 参考平衡和两个优化终态，并分别核验初始化、电阻段和纯理想段的 1/2 周期点。
 
-[数据准备](数据准备/) 与 [Case1](Case1/)、[Case2](Case2/) 至 [Case6](Case6/) 对应网站的七个一级目录。Case3 至 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
+Case4 的温度和密度采用 F(ρ) = 0.01 + 0.99(1 − ρ²)²，压强的归一化剖面为 F(ρ)²。按名义比压从低到高排列，芯部密度由 1.435 × 10¹⁹ m⁻³ 逐点升至 4.859 × 10¹⁹ m⁻³。芯部温度由 0.742 keV 逐点升至 1.511 keV。七个参考平衡采用 [110 面统一网格](https://yihui-l.github.io/TASK1-CFQSstability/%E6%95%B0%E6%8D%AE%E5%87%86%E5%A4%87/DESC%E6%95%B0%E5%80%BC%E7%B2%BE%E5%BA%A6/#ballooning) 和 [外侧 41 面网格](https://yihui-l.github.io/TASK1-CFQSstability/Case4/%E5%8F%82%E8%80%83%E5%B9%B3%E8%A1%A1DESC/#outer)，去重后共 140 面。合并两组径向网格后，0.6%、0.8%、1.0%、1.2%、1.4% 的工作点检出局部理想气球模失稳。0.2%、0.4% 的工作点在有效采样面上未检出正本征值。
+
+[数据准备](数据准备/)、[Case1](Case1/)、[Case2](Case2/)、[Case3](Case3/)、[Case4](Case4/)、[Case5](Case5/) 和 [Case6](Case6/) 对应网站的七个一级目录。Case3、Case5 和 Case6 预留。SIESTA 按参考工作点、优化方案和自举电流扫描点分别存放图表、数值诊断与运行参数。求解器和原始平衡文件另行保存。
 
 [Source-Code](Source-Code/) 保存静态站点生成器、样式、搜索脚本和字体许可。GitHub Pages 从 main 分支根目录发布。在本目录用 Python 3.9 或更高版本执行 `python3 Source-Code/build.py` 重建页面，执行 `python3 -m http.server 8000` 后访问 [本地首页](http://localhost:8000/)。
